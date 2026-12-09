@@ -12,6 +12,13 @@ export function juniorTeamName(rng: Rng, town: string, age: number, region: 'na'
 }
 
 export function createProspect(state: GameState, rng: Rng, pool: ProspectPool, age: number): Player {
+  const p = createProspectInner(state, rng, pool, age);
+  // How many rival agents are chasing this prospect (more for high-potential kids).
+  p.interest = Math.round(clamp((p.potential - 62) / 5 + rng.normal(0, 1), 0, 6));
+  return p;
+}
+
+function createProspectInner(state: GameState, rng: Rng, pool: ProspectPool, age: number): Player {
   switch (pool) {
     case 'junior': {
       const nation = randomNation(rng, 'na');

@@ -70,7 +70,7 @@ export const AGENCY = {
   /** Client limit per office level (index = level - 1). */
   clientLimitByOffice: [6, 10, 15, 22, 30],
   /** Weekly office upkeep per level. */
-  officeUpkeepWeekly: [2_500, 5_000, 9_000, 15_000, 24_000],
+  officeUpkeepWeekly: [1_500, 4_000, 8_000, 14_000, 22_000],
   /** Number of AI agencies in the world. */
   rivalAgencies: 14,
   /** Share of pro players that have an agent. */
