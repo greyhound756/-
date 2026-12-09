@@ -1,0 +1,345 @@
+// Core data model for the Hockey Agent simulation engine.
+// The engine is pure TypeScript: no React / React Native imports allowed here.
+
+export type Id = string;
+
+export type Position = 'C' | 'LW' | 'RW' | 'D' | 'G';
+export type Difficulty = 'easy' | 'normal' | 'hard';
+
+export type Phase =
+  | 'preseason'
+  | 'regular'
+  | 'tradeDeadline'
+  | 'playoffs'
+  | 'draft'
+  | 'freeAgency'
+  | 'offseason';
+
+/** Where a player currently plays. */
+export type LeagueLevel = 'main' | 'farm' | 'junior' | 'college' | 'euro' | 'fa' | 'retired';
+
+export interface SkaterSkills {
+  skating: number;
+  shooting: number;
+  passing: number;
+  defense: number;
+  physical: number;
+  iq: number;
+}
+
+export interface GoalieSkills {
+  reflexes: number;
+  positioning: number;
+  rebound: number;
+  puckHandling: number;
+  mental: number;
+}
+
+export type Skills = SkaterSkills | GoalieSkills;
+
+export interface Personality {
+  /** 0..100 for every trait */
+  greed: number;
+  loyalty: number;
+  ambition: number;
+  professionalism: number;
+  media: number;
+}
+
+export interface Injury {
+  name: string;
+  weeksLeft: number;
+  severity: 'minor' | 'moderate' | 'major';
+}
+
+export type ContractType = 'ELC' | 'standard';
+export type NoTradeClause = 'none' | 'partial' | 'full';
+
+export interface PerformanceBonus {
+  stat: 'goals' | 'points' | 'games' | 'wins';
+  threshold: number;
+  amount: number;
+}
+
+export interface Contract {
+  clubId: Id;
+  type: ContractType;
+  /** First season covered (season start year). */
+  startSeason: number;
+  /** Salary per season in dollars, index 0 = startSeason. */
+  salaries: number[];
+  signingBonus: number;
+  bonuses: PerformanceBonus[];
+  ntc: NoTradeClause;
+  /** Two-way deals pay less in the farm league. */
+  twoWay: boolean;
+}
+
+export interface SkaterSeasonStats {
+  gp: number;
+  g: number;
+  a: number;
+  pm: number;
+  pim: number;
+  shots: number;
+}
+
+export interface GoalieSeasonStats {
+  gp: number;
+  w: number;
+  l: number;
+  otl: number;
+  sa: number;
+  ga: number;
+  so: number;
+}
+
+export interface SeasonStatLine {
+  season: number;
+  level: LeagueLevel;
+  /** Club id for main league, display team name otherwise. */
+  team: string;
+  ovr: number;
+  skater?: SkaterSeasonStats;
+  goalie?: GoalieSeasonStats;
+  playoffs?: SkaterSeasonStats | GoalieSeasonStats;
+}
+
+export interface Player {
+  id: Id;
+  firstName: string;
+  lastName: string;
+  birthYear: number;
+  age: number;
+  nationality: string;
+  hometown: string;
+  pos: Position;
+  shoots: 'L' | 'R';
+  level: LeagueLevel;
+  /** Main or farm club when level is main/farm. */
+  clubId: Id | null;
+  /** Club that owns the draft rights / RFA rights. */
+  rightsClubId: Id | null;
+  /** Display name of the minor/junior/euro team. */
+  minorTeam: string | null;
+  skills: Skills;
+  ovr: number;
+  /** Hidden true potential (max OVR the player can reach). */
+  potential: number;
+  personality: Personality;
+  contract: Contract | null;
+  /** Seasons played as a pro (main league games counted). */
+  proSeasons: number;
+  draft: { season: number; round: number; pick: number; clubId: Id } | null;
+  agencyId: Id | null;
+  /** 0..100, only meaningful for clients of an agency. */
+  satisfaction: number;
+  injury: Injury | null;
+  stats: SeasonStatLine[];
+  /** Agencies interested in signing this player (rival AI). */
+  interest: number;
+}
+
+export type ClubStrategy = 'contender' | 'bubble' | 'rebuild';
+
+export interface Club {
+  id: Id;
+  city: string;
+  name: string;
+  abbr: string;
+  conference: 0 | 1;
+  division: 0 | 1 | 2 | 3;
+  colors: [string, string];
+  gmId: Id;
+  roster: Id[];
+  farm: Id[];
+  strategy: ClubStrategy;
+  /** Market size 0..1 influences budget. */
+  market: number;
+}
+
+export interface GMTraits {
+  /** 0..100 */
+  frugality: number;
+  patience: number;
+  stubbornness: number;
+  analytics: number;
+}
+
+export interface GM {
+  id: Id;
+  firstName: string;
+  lastName: string;
+  clubId: Id;
+  traits: GMTraits;
+  /** Relationship with agencies, keyed by agency id, -100..100. */
+  relations: Record<Id, number>;
+}
+
+export type StaffRole = 'scout' | 'lawyer' | 'pr' | 'finance';
+
+export interface StaffMember {
+  id: Id;
+  name: string;
+  role: StaffRole;
+  /** 1..5 */
+  level: number;
+  weeklySalary: number;
+}
+
+export interface LedgerEntry {
+  season: number;
+  week: number;
+  kind: 'commission' | 'expense' | 'staff' | 'office' | 'bonus' | 'other';
+  amount: number;
+  label: string;
+}
+
+export interface Agency {
+  id: Id;
+  name: string;
+  ownerName: string;
+  isPlayer: boolean;
+  cash: number;
+  reputation: number;
+  commissionRate: number;
+  clients: Id[];
+  officeLevel: number;
+  staff: StaffMember[];
+  ledger: LedgerEntry[];
+}
+
+export type InboxKind = 'negotiation' | 'prospect' | 'injury' | 'contract' | 'finance' | 'league' | 'client';
+
+export interface InboxMessage {
+  id: Id;
+  season: number;
+  week: number;
+  kind: InboxKind;
+  /** i18n key + params so the UI can translate. */
+  titleKey: string;
+  bodyKey: string;
+  params: Record<string, string | number>;
+  read: boolean;
+  playerId?: Id;
+  clubId?: Id;
+}
+
+export interface NewsItem {
+  id: Id;
+  season: number;
+  week: number;
+  key: string;
+  params: Record<string, string | number>;
+  playerId?: Id;
+  clubId?: Id;
+}
+
+export interface Game {
+  week: number;
+  home: Id;
+  away: Id;
+  played: boolean;
+  homeGoals: number;
+  awayGoals: number;
+  /** 'REG' | 'OT' | 'SO' */
+  decidedIn: 'REG' | 'OT' | 'SO' | null;
+}
+
+export interface StandingRow {
+  clubId: Id;
+  gp: number;
+  w: number;
+  l: number;
+  otl: number;
+  gf: number;
+  ga: number;
+  pts: number;
+}
+
+export interface PlayoffSeries {
+  round: number;
+  conference: 0 | 1 | null;
+  high: Id;
+  low: Id;
+  highWins: number;
+  lowWins: number;
+  winner: Id | null;
+}
+
+export interface SeasonSummary {
+  season: number;
+  championId: Id | null;
+  runnerUpId: Id | null;
+  presidentsTrophyId: Id | null;
+  topScorerId: Id | null;
+  topScorerPoints: number;
+  mvpId: Id | null;
+  bestGoalieId: Id | null;
+  rookieId: Id | null;
+}
+
+export interface RetiredPlayer {
+  id: Id;
+  name: string;
+  pos: Position;
+  retiredSeason: number;
+  gp: number;
+  g: number;
+  a: number;
+  peakOvr: number;
+  agencyId: Id | null;
+}
+
+export interface LeagueState {
+  name: string;
+  capBySeason: Record<number, number>;
+  minSalaryBySeason: Record<number, number>;
+  schedule: Game[];
+  standings: Record<Id, StandingRow>;
+  playoffs: PlayoffSeries[];
+  draftOrder: Id[];
+  /** Players currently without a club (free agents). */
+  freeAgents: Id[];
+}
+
+export interface GameDate {
+  season: number;
+  week: number;
+  phase: Phase;
+}
+
+export interface GameSettings {
+  difficulty: Difficulty;
+  agentName: string;
+}
+
+export interface GameState {
+  version: number;
+  seed: number;
+  rngState: number;
+  nextId: number;
+  date: GameDate;
+  settings: GameSettings;
+  league: LeagueState;
+  clubs: Record<Id, Club>;
+  clubOrder: Id[];
+  gms: Record<Id, GM>;
+  players: Record<Id, Player>;
+  agencies: Record<Id, Agency>;
+  playerAgencyId: Id;
+  inbox: InboxMessage[];
+  news: NewsItem[];
+  history: SeasonSummary[];
+  archive: RetiredPlayer[];
+}
+
+export interface WeekResult {
+  /** Week that was just simulated. */
+  season: number;
+  week: number;
+  gamesPlayed: number;
+  newInbox: number;
+  phaseChanged: boolean;
+  seasonRolled: boolean;
+}
