@@ -6,6 +6,7 @@ import {
   ActionSheet,
   AppText,
   Avatar,
+  Badge,
   Button,
   Card,
   Divider,
@@ -17,9 +18,9 @@ import {
 } from '@/ui/components';
 import { makeStyles, useTheme } from '@/ui/theme';
 import { t } from '@/i18n';
-import { clientLimit, phaseForWeek, type Phase } from '@/engine';
+import { clientLimit, pendingEvents, phaseForWeek, type Phase } from '@/engine';
 import { useGame, useWorld } from '@/state/gameStore';
-import { clientsOf, clientSubtitle, fullName, inboxDisplay, initials } from '@/state/selectors';
+import { clientsOf, clientSubtitle, fullName, inboxDisplay, inboxTarget, initials, storyDeadline, storyIcon, storyTitle } from '@/state/selectors';
 import { money } from '@/utils/format';
 
 const INBOX_PREVIEW = 2;
@@ -33,11 +34,13 @@ export default function Hub() {
   const simulate = useGame((st) => st.simulate);
   const busy = useGame((st) => st.busy);
   const markRead = useGame((st) => st.markRead);
+  const paused = useGame((st) => st.pausedForEvent);
   const [sheet, setSheet] = useState(false);
 
   const agency = game.agencies[game.playerAgencyId];
   const clients = clientsOf(game).sort((a, b) => b.ovr - a.ovr);
-  const inbox = game.inbox;
+  const decisions = pendingEvents(game);
+  const inbox = game.inbox.filter((m) => !(m.eventId && decisions.some((e) => e.id === m.eventId)));
   const preview = useMemo(
     () => [...inbox.filter((m) => !m.read), ...inbox.filter((m) => m.read)].slice(0, INBOX_PREVIEW),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -84,6 +87,30 @@ export default function Hub() {
         />
       </Card>
 
+      {decisions.length ? (
+        <>
+          <SectionHeader title={t('story.decisions')} action={t('story.decisionsCount', { count: decisions.length })} />
+          {paused ? (
+            <View style={{ alignSelf: 'flex-start', marginBottom: theme.spacing.md }}>
+              <Badge label={t('story.pausedForEvent')} />
+            </View>
+          ) : null}
+          <View style={{ gap: theme.spacing.md }}>
+            {decisions.map((ev) => (
+              <InboxItem
+                key={ev.id}
+                icon={storyIcon(ev.category)}
+                tone="red"
+                title={storyTitle(ev)}
+                subtitle={`${t(`story.category.${ev.category}`)} · ${storyDeadline(game, ev)}`}
+                unread
+                onPress={() => router.push(`/event/${ev.id}`)}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
+
       <SectionHeader title={t('hub.inbox')} action={inbox.length ? t('common.all', { count: inbox.length }) : undefined} onAction={() => router.push('/inbox')} />
       {preview.length ? (
         <View style={{ gap: theme.spacing.md }}>
@@ -99,8 +126,7 @@ export default function Hub() {
                 unread={!m.read}
                 onPress={() => {
                   markRead(m.id);
-                  if (m.playerId && game.players[m.playerId]) router.push(`/client/${m.playerId}`);
-                  else router.push('/inbox');
+                  router.push(inboxTarget(game, m) as never);
                 }}
               />
             );

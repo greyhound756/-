@@ -2,10 +2,16 @@
 import {
   Activity,
   Award,
+  Briefcase,
+  Building2,
+  HeartPulse,
+  Megaphone,
+  Swords,
   FileText,
   MessageSquare,
   Newspaper,
   Search,
+  Sparkles,
   User,
   Wallet,
   type LucideIcon,
@@ -28,11 +34,14 @@ import {
   type SeasonStatLine,
   type GoalieSeasonStats,
   type SkaterSeasonStats,
+  type StoryCategory,
+  type StoryEffect,
+  type StoryEvent,
 } from '@/engine';
 import { t, type Params } from '@/i18n';
 import { money, moneyRange } from '@/utils/format';
 
-const MONEY_PARAMS = new Set(['salary', 'amount', 'cash']);
+const MONEY_PARAMS = new Set(['salary', 'amount', 'cash', 'fee', 'deal', 'donation', 'settlement', 'fine', 'settle', 'gift', 'trip']);
 
 /** Format numeric money params so i18n strings receive "$4.28M". */
 export function formatParams(params: Params): Params {
@@ -59,6 +68,7 @@ const INBOX_ICON: Record<InboxMessage['kind'], { icon: LucideIcon; tone: 'red' |
   finance: { icon: Wallet, tone: 'blue' },
   league: { icon: Newspaper, tone: 'blue' },
   client: { icon: User, tone: 'blue' },
+  story: { icon: Sparkles, tone: 'red' },
 };
 
 export function inboxDisplay(m: InboxMessage): InboxDisplay {
@@ -148,3 +158,71 @@ export function contractDisplay(game: GameState, p: Player): ContractDisplay {
 }
 
 export { fullName, initials };
+
+// ---------------------------------------------------------------------------
+// Story situations
+
+const STORY_ICON: Record<StoryCategory, LucideIcon> = {
+  client: User,
+  media: Megaphone,
+  money: Wallet,
+  gm: Briefcase,
+  agency: Building2,
+  health: HeartPulse,
+  rival: Swords,
+};
+
+export const storyIcon = (c: StoryCategory): LucideIcon => STORY_ICON[c] ?? Sparkles;
+
+const absWeekOf = (g: GameState) => g.date.season * 52 + g.date.week;
+
+export function storyDeadline(game: GameState, ev: StoryEvent): string {
+  const left = ev.expires - absWeekOf(game);
+  return left <= 1 ? t('story.respondThisWeek') : t('story.respondIn', { weeks: left });
+}
+
+export const storyTitle = (ev: StoryEvent): string => t(`story.${ev.templateId}.title`, formatParams(ev.params));
+export const storyBody = (ev: StoryEvent): string => t(`story.${ev.templateId}.body`, formatParams(ev.params));
+export const storyOutcome = (ev: StoryEvent): string => (ev.resolved ? t(ev.resolved.outcomeKey, formatParams(ev.params)) : '');
+export const storyChoiceLabel = (ev: StoryEvent, i: number): string => t(ev.choices[i].key, formatParams(ev.params));
+
+export type ChanceTone = 'positive' | 'warning' | 'danger';
+export function chanceLabel(chance: number): { label: string; tone: ChanceTone } {
+  if (chance >= 0.65) return { label: t('story.chance.likely'), tone: 'positive' };
+  if (chance >= 0.4) return { label: t('story.chance.even'), tone: 'warning' };
+  return { label: t('story.chance.risky'), tone: 'danger' };
+}
+
+/** "Trust +12", "Cash −$12K", "Traded"... and whether it is good for the agent. */
+export function effectText(e: StoryEffect): { text: string; good: boolean } {
+  const label = t(`story.fx.${e.kind}`);
+  switch (e.kind) {
+    case 'cash':
+      return { text: `${label} ${e.value >= 0 ? '+' : '−'}${money(Math.abs(e.value))}`, good: e.value >= 0 };
+    case 'sat':
+    case 'morale':
+    case 'rep':
+    case 'gm':
+    case 'ovr':
+    case 'potential':
+      return { text: `${label} ${e.value >= 0 ? '+' : '−'}${Math.abs(Math.round(e.value))}`, good: e.value >= 0 };
+    case 'heal':
+      return { text: `${label} −${Math.round(e.value * 100)}%`, good: true };
+    case 'injure':
+      return { text: `${label} +${e.value} ${t('story.weeksShort')}`, good: false };
+    case 'interest':
+      return { text: `${label} ${e.value >= 0 ? '+' : '−'}${Math.abs(e.value)}`, good: e.value <= 0 };
+    case 'leave':
+    case 'retire':
+      return { text: label, good: false };
+    default:
+      return { text: label, good: true };
+  }
+}
+
+/** Where tapping an inbox message should go. */
+export function inboxTarget(game: GameState, m: InboxMessage): string {
+  if (m.eventId && game.story.events.some((e) => e.id === m.eventId)) return `/event/${m.eventId}`;
+  if (m.playerId && game.players[m.playerId]) return `/client/${m.playerId}`;
+  return '/inbox';
+}

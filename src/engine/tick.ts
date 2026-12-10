@@ -21,6 +21,8 @@ import { buildLineup, Lineup, playMatch } from './sim/match';
 import { playPlayoffWeek, startPlayoffs } from './sim/playoffs';
 import { recordResult } from './sim/standings';
 import type { GameState, Id, Player, WeekResult } from './types';
+import { deadlineTrades, gmFirings, moraleWeek, playerOfTheWeek, tradeRumor, updatePoints, updateStreaks } from './story/ambient';
+import { recordClientForm, runStoryWeek } from './story/director';
 
 function playRegularWeek(state: GameState, rng: Rng): number {
   const week = state.date.week;
@@ -83,6 +85,9 @@ export function advanceWeek(state: GameState): WeekResult {
     if (week % 4 === 0) maintainRosters(state, rng, true);
     else maintainRosters(state, rng, false);
     games = playRegularWeek(state, rng);
+    updateStreaks(state, rng);
+    if (week >= CALENDAR.tradeDeadlineWeek - 6 && week < CALENDAR.tradeDeadlineWeek) tradeRumor(state, rng);
+    if (week === CALENDAR.tradeDeadlineWeek) deadlineTrades(state, rng);
     if (week === CALENDAR.regular.to) {
       generateMinorStats(state, rng);
       clientContractReminders(state);
@@ -93,6 +98,7 @@ export function advanceWeek(state: GameState): WeekResult {
     games = playPlayoffWeek(state, rng, playoffSlot(week).half);
     if (week === CALENDAR.playoffs.to) finishSeasonHistory(state);
   } else if (week === CALENDAR.draftWeek) {
+    gmFirings(state, rng);
     markProSeasons(state);
     runDraft(state, rng);
   } else if (week === CALENDAR.reSignWeek) {
@@ -108,6 +114,14 @@ export function advanceWeek(state: GameState): WeekResult {
   }
 
   processAgencyWeek(state);
+
+  // Story layer: form, morale, league news and situations for the agent.
+  const deltas = updatePoints(state);
+  const regular = isRegularSeasonWeek(week);
+  if (regular) playerOfTheWeek(state, deltas);
+  recordClientForm(state, deltas, regular);
+  moraleWeek(state);
+  const newEvents = runStoryWeek(state, rng);
 
   // Advance the calendar.
   const prevPhase = state.date.phase;
@@ -126,7 +140,7 @@ export function advanceWeek(state: GameState): WeekResult {
     if (m.id === inboxBefore) break;
     newInbox++;
   }
-  return { season, week, gamesPlayed: games, newInbox, phaseChanged: prevPhase !== state.date.phase, seasonRolled };
+  return { season, week, gamesPlayed: games, newInbox, newEvents, phaseChanged: prevPhase !== state.date.phase, seasonRolled };
 }
 
 /** Simulate n weeks synchronously (used by tests and chunked UI simulation). */

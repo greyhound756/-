@@ -1,5 +1,6 @@
 import { INJURIES } from '../config/players';
 import { MATCH } from '../config/sim';
+import { MORALE } from '../config/story';
 import { defenseRating, offenseRating } from '../players/ratings';
 import { Rng } from '../rng';
 import type {
@@ -74,7 +75,8 @@ export function buildLineup(state: GameState, club: Club): Lineup {
   const passW = new Map<Id, number>();
   for (const p of skaters) {
     const sk = p.skills as { shooting?: number; passing?: number };
-    shootW.set(p.id, Math.pow((sk.shooting ?? 40) / 60, 3) * (p.pos === 'D' ? 0.35 : 1));
+    const mood = MORALE.minFactor + ((MORALE.maxFactor - MORALE.minFactor) * (p.morale ?? MORALE.baseline)) / 100;
+    shootW.set(p.id, Math.pow((sk.shooting ?? 40) / 60, 3) * (p.pos === 'D' ? 0.35 : 1) * mood);
     passW.set(p.id, Math.pow((sk.passing ?? 40) / 60, 3));
   }
   return { clubId: club.id, lines, pairs, goalies, skaters, shootW, passW, attack, defense, goalie };

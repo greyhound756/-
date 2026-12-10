@@ -1,3 +1,5 @@
+import { enStory } from './en.story';
+
 // English strings. Keys are flat and dot-separated; params use {name} placeholders.
 // Add a new language by creating another file with the same keys and registering it in index.ts.
 
@@ -145,6 +147,7 @@ export const en = {
   'client.ambition': 'Ambition',
   'client.professionalism': 'Professionalism',
   'client.media': 'Media',
+  'client.morale': 'Morale',
   'client.happyWithYou': 'Happy with you',
   'client.tradeRequest': 'Trade request',
   'client.negotiate': 'Negotiate',
@@ -255,6 +258,8 @@ export const en = {
   'settings.theme.system': 'System',
   'settings.haptics': 'Vibration',
   'settings.hapticsDesc': 'Haptic feedback on key events',
+  'settings.pauseOnEvents': 'Pause for decisions',
+  'settings.pauseOnEventsDesc': 'Stop simulating when a situation needs you',
   'settings.saves': 'Saves',
   'settings.export': 'Export current save',
   'settings.import': 'Import save into slot {n}',
@@ -280,6 +285,13 @@ export const en = {
   'news.starInjured': '{name} is out {weeks} weeks ({injury}).',
   'news.retired': '{name} retires at {age}.',
   'news.draftTop': 'Pick #{pick}: {club} select {name}.',
+  'news.playerOfWeek': 'Player of the week: {name} ({club}) with {points} points.',
+  'news.winStreak': '{club} have won {count} straight.',
+  'news.loseStreak': '{club} have lost {count} in a row. Pressure is mounting.',
+  'news.coachFired': '{club} fire their head coach after an 8-game skid. {coach} takes over.',
+  'news.rumor': 'Rumor: {buyer} are calling {club} about {name}.',
+  'news.trade': 'Trade: {name} goes from {from} to {to}; {back} heads the other way.',
+  'news.gmFired': '{club} part ways with GM {old}. {gm} is the new general manager.',
   'news.faSigning': '{club} sign {name}: {years} yrs at {salary}/yr.',
 
   // Inbox
@@ -304,6 +316,14 @@ export const en = {
   'inbox.award.body': '{award}',
   'inbox.prospect.title': 'New prospect',
   'inbox.prospect.body': '{name}, {pos}, {age}',
+  'inbox.playerOfWeek.title': '{name}: player of the week',
+  'inbox.playerOfWeek.body': '{points} points this week. His confidence is soaring.',
+  'inbox.traded.title': '{name} traded',
+  'inbox.traded.body': 'Your client was sent to {club} at the deadline.',
+  'inbox.gmFired.title': 'New GM in {club}',
+  'inbox.gmFired.body': '{old} is out, {gm} is in. Relationships start over.',
+  'inbox.clientLeft.title': '{name} left the agency',
+  'inbox.clientLeft.body': 'He is now represented by {rival}.',
   'inbox.empty': 'Your inbox is empty.',
 
   // Awards
@@ -319,11 +339,15 @@ export const en = {
   'injury.shoulder': 'Shoulder injury',
   'injury.knee': 'Knee injury',
   'injury.achilles': 'Achilles tear',
+  'injury.setback': 'Injury setback',
 
   // Ledger
   'ledger.commission': 'Commission',
   'ledger.office': 'Office upkeep',
   'ledger.staff': 'Staff salaries',
+  'ledger.story': 'Situations',
+
+  ...enStory,
 } as const;
 
 export type StringKey = keyof typeof en;

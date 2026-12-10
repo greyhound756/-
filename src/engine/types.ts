@@ -138,6 +138,8 @@ export interface Player {
   stats: SeasonStatLine[];
   /** Agencies interested in signing this player (rival AI). */
   interest: number;
+  /** 0..100 confidence / mood. Nudges on-ice output and drives story events. */
+  morale: number;
 }
 
 export type ClubStrategy = 'contender' | 'bubble' | 'rebuild';
@@ -209,7 +211,7 @@ export interface Agency {
   ledger: LedgerEntry[];
 }
 
-export type InboxKind = 'negotiation' | 'prospect' | 'injury' | 'contract' | 'finance' | 'league' | 'client';
+export type InboxKind = 'negotiation' | 'prospect' | 'injury' | 'contract' | 'finance' | 'league' | 'client' | 'story';
 
 export interface InboxMessage {
   id: Id;
@@ -223,6 +225,8 @@ export interface InboxMessage {
   read: boolean;
   playerId?: Id;
   clubId?: Id;
+  /** Story event this message opens. */
+  eventId?: Id;
 }
 
 export interface NewsItem {
@@ -332,6 +336,101 @@ export interface GameState {
   news: NewsItem[];
   history: SeasonSummary[];
   archive: RetiredPlayer[];
+  story: StoryState;
+}
+
+// ---------------------------------------------------------------------------
+// Story director: generated situations with choices and consequences.
+
+export type StoryEffectKind =
+  | 'cash'
+  | 'rep'
+  | 'sat'
+  | 'morale'
+  | 'gm'
+  | 'ovr'
+  | 'potential'
+  | 'heal'
+  | 'injure'
+  | 'interest'
+  | 'leave'
+  | 'trade'
+  | 'extend'
+  | 'raise'
+  | 'callUp'
+  | 'retire'
+  | 'stay';
+
+export interface StoryEffect {
+  kind: StoryEffectKind;
+  value: number;
+}
+
+export type StoryCategory = 'client' | 'media' | 'money' | 'gm' | 'agency' | 'health' | 'rival';
+
+export interface StoryChoiceView {
+  key: string;
+  /** Upfront cost in dollars (0 = free). */
+  cost: number;
+  /** Success probability if the outcome is uncertain, else null. */
+  chance: number | null;
+  /** Expected direction of the main consequences, for preview chips. */
+  preview: { kind: StoryEffectKind; dir: 1 | -1 }[];
+}
+
+export interface StoryResolution {
+  choice: number;
+  success: boolean;
+  outcomeKey: string;
+  effects: StoryEffect[];
+  auto: boolean;
+  season: number;
+  week: number;
+}
+
+export interface StoryEvent {
+  id: Id;
+  templateId: string;
+  category: StoryCategory;
+  season: number;
+  week: number;
+  /** Absolute week index after which the default choice is applied. */
+  expires: number;
+  playerId?: Id;
+  clubId?: Id;
+  gmId?: Id;
+  rivalId?: Id;
+  params: Record<string, string | number>;
+  choices: StoryChoiceView[];
+  defaultChoice: number;
+  resolved: StoryResolution | null;
+}
+
+export interface ScheduledStory {
+  templateId: string;
+  at: number;
+  playerId?: Id;
+  params: Record<string, string | number>;
+}
+
+export interface StoryState {
+  events: StoryEvent[];
+  /** templateId -> absolute week when it may fire again. */
+  cooldowns: Record<string, number>;
+  /** playerId -> absolute week when they may be the subject again. */
+  playerCooldown: Record<Id, number>;
+  /** Free-form flags, e.g. "stay:<id>" = season. */
+  flags: Record<string, number>;
+  scheduled: ScheduledStory[];
+  /** Client points per recent week (newest last). */
+  form: Record<Id, number[]>;
+  /** Season points snapshot per player (clients + league for player of the week). */
+  pts: Record<Id, number>;
+  /** Club result streaks: positive = wins, negative = losses. */
+  streaks: Record<Id, number>;
+  /** 0..100: how much drama the agency has been through lately. */
+  tension: number;
+  lastEventAt: number;
 }
 
 export interface WeekResult {
@@ -340,6 +439,8 @@ export interface WeekResult {
   week: number;
   gamesPlayed: number;
   newInbox: number;
+  /** Story events that need a decision, created this week. */
+  newEvents: number;
   phaseChanged: boolean;
   seasonRolled: boolean;
 }

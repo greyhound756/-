@@ -9,19 +9,23 @@ import { clamp, Rng } from '../rng';
 import { generateSchedule } from '../sim/schedule';
 import { emptyStandings } from '../sim/standings';
 import { phaseForWeek } from '../sim/calendar';
-import type { Agency, Club, Difficulty, GameState, GM, Id, Player, Position } from '../types';
+import type { Agency, Club, Difficulty, GameState, GM, Id, Player, Position, StoryState } from '../types';
 import { newId, roundTo } from '../util';
 import { createPlayer } from './players';
 import { createProspect } from './prospects';
 import { updateClubStrategies } from '../league/roster';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface NewGameOptions {
   seed: number;
   agentName: string;
   agencyName: string;
   difficulty: Difficulty;
+}
+
+export function emptyStory(): StoryState {
+  return { events: [], cooldowns: {}, playerCooldown: {}, flags: {}, scheduled: [], form: {}, pts: {}, streaks: {}, tension: 30, lastEventAt: 0 };
 }
 
 function emptyState(opts: NewGameOptions): GameState {
@@ -53,6 +57,7 @@ function emptyState(opts: NewGameOptions): GameState {
     news: [],
     history: [],
     archive: [],
+    story: emptyStory(),
   };
 }
 
@@ -62,7 +67,7 @@ function randomAge(rng: Rng, ovr: number): number {
   return Math.round(clamp(rng.normal(mean, 3.8), 19, 38));
 }
 
-function createGM(state: GameState, rng: Rng, clubId: Id): GM {
+export function createGM(state: GameState, rng: Rng, clubId: Id): GM {
   const nation = NATIONS[rng.weightedIndex(NATIONS.map((n) => n.weight))];
   const t = () => Math.round(clamp(rng.normal(50, 22), 5, 95));
   const gm: GM = {

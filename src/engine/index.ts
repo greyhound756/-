@@ -20,3 +20,6 @@ export { estimateOvr, estimatePotential, scoutError, scoutLevel } from './scouti
 export type { PotentialEstimate } from './scouting';
 export { POTENTIAL_SCOUTING } from './config/players';
 export { marketValue as playerMarketValue } from './contracts/contracts';
+export { pendingEvents, resolveStoryEvent, StoryError } from './story/director';
+export { TEMPLATE_BY_ID as STORY_TEMPLATES } from './story/templates';
+export { STORY, MORALE } from './config/story';

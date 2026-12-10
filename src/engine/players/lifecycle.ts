@@ -96,12 +96,17 @@ export function processRetirements(state: GameState, rng: Rng): void {
       if (p.age > RETIREMENT.prospectDropAge && !p.contract) removePlayer(state, p, false);
       continue;
     }
+    // Story choices can talk a client into one more season, or into retiring now.
+    const flags = state.story.flags;
+    const override = flags[`stay:${p.id}`] === state.date.season ? 'stay' : flags[`retire:${p.id}`] === state.date.season ? 'retire' : null;
+    if (override === 'stay') continue;
     let chance = interpolate(RETIREMENT.chanceByAge, p.age);
     if (p.age < 30) chance = 0;
     if (p.ovr < RETIREMENT.lowOvrThreshold) chance *= RETIREMENT.lowOvrMultiplier;
     if (p.level === 'fa') chance *= 1.5;
     // Players under contract rarely walk away.
     if (p.contract && p.contract.startSeason + p.contract.salaries.length - 1 > state.date.season) chance *= 0.25;
+    if (override === 'retire') chance = 1;
     if (!rng.chance(clamp(chance, 0, 1))) continue;
     const wasClient = p.agencyId === state.playerAgencyId;
     const name = fullName(p);

@@ -4,12 +4,15 @@ import {
   CALENDAR_WEEKS,
   createNewGame,
   phaseForWeek as phaseOf,
+  resolveStoryEvent,
+  type StoryResolution,
   type Difficulty,
   type GameState,
   type Phase,
 } from '@/engine';
 import { loadGame, saveGame } from '@/persistence/saves';
 import { haptics } from '@/utils/haptics';
+import { useSettings } from './settingsStore';
 
 export interface SimProgress {
   active: boolean;
@@ -28,6 +31,8 @@ interface GameStore {
   rev: number;
   sim: SimProgress;
   busy: boolean;
+  /** Set when a multi-week sim stopped because a situation needs a decision. */
+  pausedForEvent: boolean;
   newCareer: (opts: { agentName: string; agencyName: string; difficulty: Difficulty; slot: number }) => Promise<void>;
   load: (slot: number) => Promise<boolean>;
   setGame: (game: GameState, slot: number) => Promise<void>;
@@ -35,6 +40,7 @@ interface GameStore {
   simulate: (target: SimTarget) => Promise<void>;
   stopSim: () => void;
   markRead: (id: string) => void;
+  resolveEvent: (eventId: string, choice: number) => StoryResolution | null;
   save: () => Promise<void>;
   close: () => void;
 }
@@ -53,6 +59,7 @@ export const useGame = create<GameStore>((set, get) => ({
   rev: 0,
   sim: { active: false, done: 0, total: 0, season: 0, week: 0 },
   busy: false,
+  pausedForEvent: false,
 
   async newCareer({ agentName, agencyName, difficulty, slot }) {
     set({ busy: true });
@@ -83,11 +90,12 @@ export const useGame = create<GameStore>((set, get) => ({
   async nextWeek() {
     const { game, sim } = get();
     if (!game || sim.active || get().busy) return;
-    set({ busy: true });
+    set({ busy: true, pausedForEvent: false });
     await yieldToUi();
     const res = advanceWeek(game);
     set({ rev: get().rev + 1, busy: false });
-    if (res.newInbox > 0) haptics.success();
+    if (res.newEvents > 0) haptics.warning();
+    else if (res.newInbox > 0) haptics.success();
     else haptics.press();
     scheduleSave(get);
   },
@@ -104,18 +112,26 @@ export const useGame = create<GameStore>((set, get) => ({
           : weeksUntilPhase(game, target.phase);
     set({ sim: { active: true, done: 0, total, season: game.date.season, week: game.date.week } });
     let done = 0;
+    let paused = false;
+    const pause = useSettings.getState().pauseOnEvents;
+    set({ pausedForEvent: false });
     try {
-      while (done < total && !cancelSim) {
+      while (done < total && !cancelSim && !paused) {
         for (let i = 0; i < CHUNK_WEEKS && done < total; i++) {
-          advanceWeek(game);
+          const res = advanceWeek(game);
           done++;
+          if (pause && res.newEvents > 0) {
+            paused = true;
+            break;
+          }
         }
         set({ sim: { active: true, done, total, season: game.date.season, week: game.date.week } });
         await yieldToUi();
       }
     } finally {
-      set({ sim: { active: false, done, total, season: game.date.season, week: game.date.week }, rev: get().rev + 1 });
-      haptics.success();
+      set({ sim: { active: false, done, total, season: game.date.season, week: game.date.week }, rev: get().rev + 1, pausedForEvent: paused });
+      if (paused) haptics.warning();
+      else haptics.success();
       await get().save();
     }
   },
@@ -132,6 +148,21 @@ export const useGame = create<GameStore>((set, get) => ({
       m.read = true;
       set({ rev: get().rev + 1 });
       scheduleSave(get);
+    }
+  },
+
+  resolveEvent(eventId, choice) {
+    const { game } = get();
+    if (!game) return null;
+    try {
+      const r = resolveStoryEvent(game, eventId, choice);
+      set({ rev: get().rev + 1 });
+      if (r.success) haptics.success();
+      else haptics.warning();
+      scheduleSave(get);
+      return r;
+    } catch {
+      return null;
     }
   },
 

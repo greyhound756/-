@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { Alert, Pressable, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
 import {
   AppText,
   Avatar,
@@ -22,7 +22,7 @@ import { makeStyles, useTheme } from '@/ui/theme';
 import { t } from '@/i18n';
 import { estimatePotential, seasonLabel, skillKeys, type Player } from '@/engine';
 import { useWorld } from '@/state/gameStore';
-import { contractDisplay, fullName, initials, seasonTotals, teamLabel } from '@/state/selectors';
+import { contractDisplay, fullName, initials, seasonTotals, storyDeadline, storyOutcome, storyTitle, teamLabel } from '@/state/selectors';
 import { signed, svPct } from '@/utils/format';
 
 type Tab = 'overview' | 'skills' | 'stats' | 'history';
@@ -145,8 +145,50 @@ function Overview({ p, isClient }: { p: Player; isClient: boolean }) {
         <LabeledBar label={t('client.loyalty')} value={p.personality.loyalty / 100} color={theme.colors.barBlue} />
         <LabeledBar label={t('client.ambition')} value={p.personality.ambition / 100} color={theme.colors.barBlue} />
         {isClient ? <LabeledBar label={t('client.happyWithYou')} value={p.satisfaction / 100} color={theme.colors.barGreen} /> : null}
+        <LabeledBar label={t('client.morale')} value={p.morale / 100} color={p.morale < 40 ? theme.colors.barRed : theme.colors.barGreen} />
       </Card>
+      <StoryTimeline p={p} />
     </>
+  );
+}
+
+const TIMELINE_MAX = 5;
+
+function StoryTimeline({ p }: { p: Player }) {
+  const game = useWorld();
+  const theme = useTheme();
+  const events = game.story.events.filter((e) => e.playerId === p.id).slice(0, TIMELINE_MAX);
+  if (!events.length) return null;
+  return (
+    <Card padding="xl">
+      <AppText variant="heading" style={{ marginBottom: theme.spacing.sm }}>
+        {t('story.timeline')}
+      </AppText>
+      {events.map((ev, i) => (
+        <View key={ev.id}>
+          {i > 0 ? <Divider /> : null}
+          <Pressable onPress={() => router.push(`/event/${ev.id}`)} style={({ pressed }) => ({ paddingVertical: theme.spacing.md, opacity: pressed ? 0.7 : 1, gap: theme.spacing.xs })}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+              <AppText variant="bodyStrong" numberOfLines={1} style={{ flex: 1 }}>
+                {storyTitle(ev)}
+              </AppText>
+              {ev.resolved ? (
+                <AppText variant="caption" color="textMuted">
+                  {seasonLabel(ev.season)} · {t('common.week', { week: ev.week })}
+                </AppText>
+              ) : (
+                <Badge label={storyDeadline(game, ev)} />
+              )}
+            </View>
+            {ev.resolved ? (
+              <AppText variant="label" color="textSecondary" numberOfLines={2}>
+                {storyOutcome(ev)}
+              </AppText>
+            ) : null}
+          </Pressable>
+        </View>
+      ))}
+    </Card>
   );
 }
 

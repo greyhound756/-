@@ -17,6 +17,8 @@ export default function Settings() {
   const setTheme = useSettings((s) => s.setTheme);
   const hapticsOn = useSettings((s) => s.haptics);
   const setHaptics = useSettings((s) => s.setHaptics);
+  const pauseOn = useSettings((s) => s.pauseOnEvents);
+  const setPause = useSettings((s) => s.setPauseOnEvents);
   const game = useGame((s) => s.game);
   const slot = useGame((s) => s.slot);
   const setGame = useGame((s) => s.setGame);
@@ -80,6 +82,8 @@ export default function Settings() {
 
       <Card padding="lg" style={{ marginTop: theme.spacing.xl, paddingVertical: theme.spacing.xs }}>
         <SettingRow title={t('settings.haptics')} subtitle={t('settings.hapticsDesc')} toggle={{ value: hapticsOn, onChange: setHaptics }} />
+        <Divider />
+        <SettingRow title={t('settings.pauseOnEvents')} subtitle={t('settings.pauseOnEventsDesc')} toggle={{ value: pauseOn, onChange: setPause }} />
       </Card>
 
       <SectionHeader title={t('settings.saves')} />

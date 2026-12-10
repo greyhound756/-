@@ -1,11 +1,15 @@
-import { SAVE_VERSION } from './gen/world';
+import { emptyStory, SAVE_VERSION } from './gen/world';
 import type { GameState } from './types';
 
 /** Upgrade older save formats to the current version. */
 export function migrateSave(raw: GameState): GameState {
   const state = raw;
   if (state.version > SAVE_VERSION) throw new Error('save.tooNew');
-  // Future migrations: if (state.version < 2) { ...; state.version = 2; }
+  if (state.version < 2) {
+    // v2: story director + player morale.
+    state.story = emptyStory();
+    for (const id in state.players) if (state.players[id].morale == null) state.players[id].morale = 60;
+  }
   state.version = SAVE_VERSION;
   return state;
 }

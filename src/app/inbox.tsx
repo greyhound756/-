@@ -6,7 +6,7 @@ import { useTheme } from '@/ui/theme';
 import { t } from '@/i18n';
 import { seasonLabel } from '@/engine';
 import { useGame, useWorld } from '@/state/gameStore';
-import { inboxDisplay } from '@/state/selectors';
+import { inboxDisplay, inboxTarget } from '@/state/selectors';
 
 export default function InboxScreen() {
   const game = useWorld();
@@ -35,7 +35,8 @@ export default function InboxScreen() {
                   unread={!m.read}
                   onPress={() => {
                     markRead(m.id);
-                    if (m.playerId && game.players[m.playerId]) router.push(`/client/${m.playerId}`);
+                    const to = inboxTarget(game, m);
+                    if (to !== '/inbox') router.push(to as never);
                   }}
                 />
               </View>

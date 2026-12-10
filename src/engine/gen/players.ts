@@ -89,6 +89,7 @@ export function createPlayer(state: GameState, rng: Rng, opts: PlayerOptions): P
     injury: null,
     stats: [],
     interest: 0,
+    morale: 60,
   };
   state.players[id] = player;
   return player;
