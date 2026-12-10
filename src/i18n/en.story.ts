@@ -183,7 +183,7 @@ export const enStory = {
   'story.injuryCare.c1': 'Trust the team doctors',
   'story.injuryCare.o1': 'The club appreciates the trust.',
   'story.injuryCare.c2': 'Push to return early',
-  'story.injuryCare.o2': 'He is back early and looks fine.',
+  'story.injuryCare.o2': 'He is weeks ahead of schedule and feeling good.',
   'story.injuryCare.o2f': 'He came back too soon and re-injured himself.',
   'story.injuryCare.ignore': 'The team doctors handled it.',
 

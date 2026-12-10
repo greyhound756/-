@@ -90,9 +90,15 @@ function finish(state: GameState, rng: Rng, ev: StoryEvent, tpl: StoryTemplate, 
   state.story.tension = Math.max(0, Math.min(100, state.story.tension + (score < 0 ? STORY.tensionBad : score > 0 ? STORY.tensionGood : 0)));
   const outcomeKey = choice < 0 ? `story.${tpl.id}.ignore` : `story.${tpl.id}.o${choice}${tpl.choices[choice].chance && !ok ? 'f' : ''}`;
   ev.resolved = { choice, success: ok, outcomeKey, effects, auto, season: state.date.season, week: state.date.week };
-  // The decision request in the inbox is done.
-  for (const m of state.inbox) if (m.eventId === ev.id) m.read = true;
-  if (auto) addInbox(state, 'story', `story.${tpl.id}.title`, outcomeKey, { ...ev.params }, { playerId: ev.playerId, eventId: ev.id });
+  // The decision request in the inbox now shows how it ended; unanswered ones stay unread.
+  let updated = false;
+  for (const m of state.inbox) {
+    if (m.eventId !== ev.id) continue;
+    m.read = !auto;
+    m.bodyKey = outcomeKey;
+    updated = true;
+  }
+  if (auto && !updated) addInbox(state, 'story', `story.${tpl.id}.title`, outcomeKey, { ...ev.params }, { playerId: ev.playerId, eventId: ev.id });
   trimResolved(state);
   return ev.resolved;
 }
