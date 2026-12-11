@@ -5,6 +5,7 @@
 // Each round the agent sends an offer: the club accepts, counters or walks away; if the club
 // accepts, the client still has the final word.
 
+import { effectiveReputation } from '../agency/career';
 import { CONTRACT } from '../config/economy';
 import { CALENDAR } from '../config/league';
 import { NEGOTIATION } from '../config/negotiation';
@@ -254,7 +255,7 @@ export function bluff(state: GameState, id: Id): boolean {
     const gm = gmOf(state, n.clubId);
     const rivals = state.negotiations.filter((x) => x.status === 'open' && x.playerId === p.id && x.clubId !== n.clubId);
     const truth = rivals.some((x) => x.counter.salary > n.counter.salary);
-    const chance = truth ? 0.9 : clamp(NEGOTIATION.bluff.base + agency.reputation / 200 + p.interest * 0.04 - gm.traits.analytics / 300 + (n.kind === 'extension' ? -0.05 : 0), 0.1, 0.85);
+    const chance = truth ? 0.9 : clamp(NEGOTIATION.bluff.base + effectiveReputation(state, agency) / 200 + p.interest * 0.04 - gm.traits.analytics / 300 + (n.kind === 'extension' ? -0.05 : 0), 0.1, 0.85);
     if (rng.chance(chance)) {
       n.clubMax = roundTo(n.clubMax * (1 + NEGOTIATION.bluff.maxRaise), 25_000);
       n.counter = { ...n.counter, salary: roundTo(n.counter.salary + (n.clubMax - n.counter.salary) * 0.35, 25_000) };

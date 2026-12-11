@@ -1,4 +1,4 @@
-import { AGENCY, CAP, DIFFICULTY } from '../config/economy';
+import { AGENCY, CAP } from '../config/economy';
 import { logContract } from '../players/log';
 import { LEAGUE } from '../config/league';
 import { GENERATION } from '../config/players';
@@ -10,18 +10,25 @@ import { clamp, Rng } from '../rng';
 import { generateSchedule } from '../sim/schedule';
 import { emptyStandings } from '../sim/standings';
 import { phaseForWeek } from '../sim/calendar';
-import type { Agency, Club, Difficulty, GameState, GM, Id, Player, Position, StoryState } from '../types';
+import type { Agency, AgencyKind, Club, Difficulty, GameState, GM, Id, Player, Position, StoryState } from '../types';
+import { AGENCY_KINDS, RIVAL_KINDS } from '../config/agencies';
+import { kindAttract, startAsEmployee, startAsOwner } from '../agency/career';
 import { newId, roundTo } from '../util';
 import { createPlayer } from './players';
 import { createProspect } from './prospects';
 import { updateClubStrategies } from '../league/roster';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
+
+/** How the career starts: a new agency of one's own, or a job at an existing one. */
+export type CareerStart = { kind: 'own'; agencyName: string; focus: AgencyKind } | { kind: 'join'; agencyId: Id };
 
 export interface NewGameOptions {
   seed: number;
   agentName: string;
-  agencyName: string;
+  /** Shorthand for `start: { kind: 'own', agencyName, focus: 'generalist' }`. */
+  agencyName?: string;
+  start?: CareerStart;
   difficulty: Difficulty;
 }
 
@@ -145,54 +152,59 @@ function fitUnderCap(state: GameState, rng: Rng, club: Club): void {
 }
 
 function assignAgents(state: GameState, rng: Rng, rivals: Agency[]): void {
-  const weights = rivals.map((a) => a.reputation);
   for (const p of Object.values(state.players)) {
     const prospectYoung = (p.level === 'junior' || p.level === 'euro' || p.level === 'college') && p.age <= 18;
     const share = prospectYoung ? 0.3 : AGENCY.representedShare;
     if (!rng.chance(share)) continue;
-    const a = rivals[rng.weightedIndex(weights)];
+    const a = rivals[rng.weightedIndex(rivals.map((r) => r.reputation * kindAttract(r.kind ?? 'generalist', p)))];
     p.agencyId = a.id;
     a.clients.push(p.id);
   }
 }
 
-function pickStartingClients(state: GameState, rng: Rng, agency: Agency, difficulty: Difficulty): void {
-  const all = Object.values(state.players);
-  const take = (pred: (p: Player) => boolean): void => {
-    const pool = all.filter((p) => pred(p) && p.agencyId !== agency.id);
-    if (!pool.length) return;
-    const p = rng.pick(pool);
-    if (p.agencyId) {
-      const prev = state.agencies[p.agencyId];
-      prev.clients = prev.clients.filter((id) => id !== p.id);
-    }
-    p.agencyId = agency.id;
-    p.satisfaction = rng.int(62, 80);
-    agency.clients.push(p.id);
-  };
-  const season = state.date.season;
-  const count = DIFFICULTY[difficulty].startingClients;
-  // 1: a solid player whose contract expires this season (immediate negotiation hook)
-  take(
-    (p) =>
-      p.level === 'main' &&
-      p.ovr >= 74 &&
-      p.ovr <= 80 &&
-      p.age >= 22 &&
-      p.age <= 26 &&
-      !!p.contract &&
-      contractEndSeason(p.contract) === season,
-  );
-  // 2: a young depth player
-  if (count >= 2) take((p) => p.level === 'main' && p.age <= 24 && p.ovr >= 66 && p.ovr <= 73);
-  // 3: a junior prospect
-  if (count >= 3) take((p) => p.level === 'junior' && p.age === 17 && p.potential >= 72);
+/** Seed of the stream that generates agencies, kept apart so the new-career screen can preview them. */
+const agencySeed = (seed: number) => (seed ^ 0x5bd1e995) >>> 0;
+
+/** Rival agencies of a world. Must run first in world generation so ids are stable. */
+function generateAgencies(state: GameState, seed: number): Agency[] {
+  const rng = new Rng(agencySeed(seed));
+  const names = rng.shuffle(AGENCY_NAMES.slice());
+  const out: Agency[] = [];
+  for (let i = 0; i < AGENCY.rivalAgencies; i++) {
+    const kind = RIVAL_KINDS[i % RIVAL_KINDS.length];
+    const spec = AGENCY_KINDS[kind];
+    const nation = NATIONS[rng.weightedIndex(NATIONS.map((n) => n.weight))];
+    const a: Agency = {
+      id: newId(state, 'a'),
+      name: names[i % names.length],
+      ownerName: `${rng.pick(nation.first)} ${rng.pick(nation.last)}`,
+      isPlayer: false,
+      cash: rng.int(2, 30) * 1_000_000,
+      reputation: rng.int(spec.reputation[0], spec.reputation[1]),
+      commissionRate: spec.commission,
+      clients: [],
+      officeLevel: rng.int(spec.officeLevel[0], spec.officeLevel[1]),
+      staff: [],
+      ledger: [],
+      kind,
+    };
+    state.agencies[a.id] = a;
+    out.push(a);
+  }
+  return out;
+}
+
+/** The agencies a world with this seed will have (for the new-career screen). */
+export function previewAgencies(seed: number): Agency[] {
+  const state = { nextId: 1, agencies: {} } as unknown as GameState;
+  return generateAgencies(state, seed);
 }
 
 export function createNewGame(opts: NewGameOptions): GameState {
   const state = emptyState(opts);
   const rng = new Rng(opts.seed);
   const season = state.date.season;
+  const rivals = generateAgencies(state, opts.seed);
 
   // Clubs and rosters
   for (const seed of CLUB_SEEDS.slice(0, LEAGUE.clubs)) {
@@ -258,54 +270,23 @@ export function createNewGame(opts: NewGameOptions): GameState {
   }
 
   // Agencies
-  const names = rng.shuffle(AGENCY_NAMES.slice());
-  const rivals: Agency[] = [];
-  for (let i = 0; i < AGENCY.rivalAgencies; i++) {
-    const nation = NATIONS[rng.weightedIndex(NATIONS.map((n) => n.weight))];
-    const a: Agency = {
-      id: newId(state, 'a'),
-      name: names[i % names.length],
-      ownerName: `${rng.pick(nation.first)} ${rng.pick(nation.last)}`,
-      isPlayer: false,
-      cash: rng.int(2, 30) * 1_000_000,
-      reputation: rng.int(30, 90),
-      commissionRate: AGENCY.defaultCommission,
-      clients: [],
-      officeLevel: rng.int(2, 5),
-      staff: [],
-      ledger: [],
-    };
-    state.agencies[a.id] = a;
-    rivals.push(a);
-  }
   assignAgents(state, rng, rivals);
-
-  const diff = DIFFICULTY[opts.difficulty];
-  const mine: Agency = {
-    id: newId(state, 'a'),
-    name: opts.agencyName,
-    ownerName: opts.agentName,
-    isPlayer: true,
-    cash: diff.startingCash,
-    reputation: diff.startingReputation,
-    commissionRate: AGENCY.defaultCommission,
-    clients: [],
-    officeLevel: 1,
-    staff: [],
-    ledger: [],
-  };
-  state.agencies[mine.id] = mine;
-  state.playerAgencyId = mine.id;
-  pickStartingClients(state, rng, mine, opts.difficulty);
+  const start: CareerStart = opts.start ?? { kind: 'own', agencyName: opts.agencyName ?? 'Agency', focus: 'generalist' };
+  const mine = start.kind === 'own' ? startAsOwner(state, rng, start.agencyName, start.focus) : startAsEmployee(state, rng, start.agencyId);
 
   // Season setup
   state.league.schedule = generateSchedule(rng, state.clubOrder);
   state.league.standings = emptyStandings(state.clubOrder);
 
-  addInbox(state, 'league', 'inbox.welcome.title', 'inbox.welcome.body', {
-    agency: mine.name,
-    clients: mine.clients.length,
-  });
+  if (start.kind === 'own') {
+    addInbox(state, 'league', 'inbox.welcome.title', 'inbox.welcome.body', { agency: mine.name, clients: mine.clients.length });
+  } else {
+    addInbox(state, 'career', 'inbox.welcomeDesk.title', 'inbox.welcomeDesk.body', {
+      agency: mine.name,
+      clients: mine.clients.length,
+      role: `career.role.${state.career!.role}`,
+    });
+  }
 
   state.rngState = rng.state;
   return state;

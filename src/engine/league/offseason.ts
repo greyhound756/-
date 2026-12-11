@@ -1,4 +1,5 @@
 import { CAP } from '../config/economy';
+import { agencyStandings } from '../agency/career';
 import { COLLEGES } from '../data/clubs';
 import { LEAGUE } from '../config/league';
 import { MINOR_STATS } from '../config/sim';
@@ -493,7 +494,8 @@ export function rolloverSeason(state: GameState, rng: Rng): void {
 /** Snapshot the player's agency at the end of a season (history and records). */
 function logAgencySeason(state: GameState, season: number): void {
   const a = state.agencies[state.playerAgencyId];
-  const ranked = Object.values(state.agencies).sort((x, y) => y.reputation - x.reputation);
+  const ranked = agencyStandings(state).map((r) => r.agency);
+  const rankId = a.parentId ?? a.id;
   const commission = a.ledger.filter((e) => e.season === season && e.kind === 'commission').reduce((s, e) => s + e.amount, 0);
   (state.agencyLog ??= []).push({
     season,
@@ -501,6 +503,6 @@ function logAgencySeason(state: GameState, season: number): void {
     clients: a.clients.length,
     cash: a.cash,
     commission,
-    rank: ranked.findIndex((x) => x.id === a.id) + 1,
+    rank: ranked.findIndex((x) => x.id === rankId) + 1,
   });
 }

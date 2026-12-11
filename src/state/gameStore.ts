@@ -6,6 +6,7 @@ import {
   phaseForWeek as phaseOf,
   resolveStoryEvent,
   type StoryResolution,
+  type CareerStart,
   type Difficulty,
   type GameState,
   type Phase,
@@ -13,6 +14,9 @@ import {
 import { loadGame, saveGame } from '@/persistence/saves';
 import { haptics } from '@/utils/haptics';
 import { useSettings } from './settingsStore';
+
+/** A fresh world seed for a new career. */
+export const newSeed = (): number => (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
 
 export interface SimProgress {
   active: boolean;
@@ -33,7 +37,7 @@ interface GameStore {
   busy: boolean;
   /** Set when a multi-week sim stopped because a situation needs a decision. */
   pausedForEvent: boolean;
-  newCareer: (opts: { agentName: string; agencyName: string; difficulty: Difficulty; slot: number }) => Promise<void>;
+  newCareer: (opts: { agentName: string; start: CareerStart; difficulty: Difficulty; slot: number; seed: number }) => Promise<void>;
   load: (slot: number) => Promise<boolean>;
   setGame: (game: GameState, slot: number) => Promise<void>;
   nextWeek: () => Promise<void>;
@@ -63,11 +67,10 @@ export const useGame = create<GameStore>((set, get) => ({
   busy: false,
   pausedForEvent: false,
 
-  async newCareer({ agentName, agencyName, difficulty, slot }) {
+  async newCareer({ agentName, start, difficulty, slot, seed }) {
     set({ busy: true });
     await yieldToUi();
-    const seed = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
-    const game = createNewGame({ seed, agentName, agencyName, difficulty });
+    const game = createNewGame({ seed, agentName, start, difficulty });
     set({ game, slot, rev: get().rev + 1, busy: false });
     await saveGame(slot, game);
   },

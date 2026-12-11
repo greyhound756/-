@@ -44,7 +44,7 @@ import {
 import { t, type Params } from '@/i18n';
 import { money, moneyRange } from '@/utils/format';
 
-const MONEY_PARAMS = new Set(['salary', 'ask', 'amount', 'cash', 'fee', 'deal', 'donation', 'settlement', 'fine', 'settle', 'gift', 'trip']);
+const MONEY_PARAMS = new Set(['salary', 'ask', 'amount', 'cash', 'fee', 'deal', 'donation', 'settlement', 'fine', 'settle', 'gift', 'trip', 'target']);
 
 /** Format numeric money params so i18n strings receive "$4.28M". */
 export function formatParams(params: Params): Params {
@@ -72,6 +72,7 @@ const INBOX_ICON: Record<InboxMessage['kind'], { icon: LucideIcon; tone: 'red' |
   league: { icon: Newspaper, tone: 'blue' },
   client: { icon: User, tone: 'blue' },
   story: { icon: Sparkles, tone: 'red' },
+  career: { icon: Briefcase, tone: 'red' },
 };
 
 export function inboxDisplay(m: InboxMessage): InboxDisplay {
@@ -228,6 +229,7 @@ export function inboxTarget(game: GameState, m: InboxMessage): string {
   if (m.eventId && game.story.events.some((e) => e.id === m.eventId)) return `/event/${m.eventId}`;
   if (m.negotiationId && game.negotiations.some((n) => n.id === m.negotiationId)) return `/negotiation/${m.negotiationId}`;
   if (m.playerId && game.players[m.playerId]) return `/client/${m.playerId}`;
+  if (m.kind === 'career') return '/career';
   return '/inbox';
 }
 

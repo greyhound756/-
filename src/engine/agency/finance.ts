@@ -5,10 +5,13 @@ import { clamp } from '../rng';
 import type { Agency, GameState, Player } from '../types';
 
 export function clientLimit(agency: Agency): number {
+  if (agency.clientCap != null) return agency.clientCap;
   return AGENCY.clientLimitByOffice[clamp(agency.officeLevel, 1, AGENCY.clientLimitByOffice.length) - 1];
 }
 
 export function officeUpkeep(agency: Agency): number {
+  // A desk's office is paid by the employer.
+  if (agency.parentId) return 0;
   return AGENCY.officeUpkeepWeekly[clamp(agency.officeLevel, 1, AGENCY.officeUpkeepWeekly.length) - 1];
 }
 
@@ -34,9 +37,21 @@ export function processAgencyWeek(state: GameState): void {
   }
   const upkeep = officeUpkeep(agency);
   const staff = weeklyStaffCost(agency);
+  const career = state.career;
+  if (career) career.gross[season] = (career.gross[season] ?? 0) + commission;
+  const employer = agency.parentId ? state.agencies[agency.parentId] : undefined;
+  if (employer && career) {
+    // The agent keeps their share of the book's commission; the house keeps the rest.
+    const mine = Math.round(commission * career.share);
+    employer.cash += commission - mine;
+    commission = mine;
+    const salary = Math.round(career.salary / CALENDAR.weeksPerSeason);
+    agency.cash += salary;
+    if (salary) agency.ledger.push({ season, week, kind: 'salary', amount: salary, label: 'ledger.salary' });
+  }
   agency.cash += commission - upkeep - staff;
   if (commission) agency.ledger.push({ season, week, kind: 'commission', amount: commission, label: 'ledger.commission' });
-  agency.ledger.push({ season, week, kind: 'office', amount: -upkeep, label: 'ledger.office' });
+  if (upkeep) agency.ledger.push({ season, week, kind: 'office', amount: -upkeep, label: 'ledger.office' });
   if (staff) agency.ledger.push({ season, week, kind: 'staff', amount: -staff, label: 'ledger.staff' });
 
   // Client satisfaction drifts toward a baseline.

@@ -2,6 +2,7 @@
 // the agency right now, and offers choices whose odds depend on personality, staff,
 // reputation and GM relations. Text lives in i18n under story.<id>.*
 
+import { rivalAgencies } from '../agency/career';
 import { BRANDS, MEDIA_OUTLETS } from '../config/story';
 import { contractEndSeason, salaryInSeason } from '../contracts/contracts';
 import { fullName } from '../players/ratings';
@@ -200,7 +201,7 @@ export const TEMPLATES: StoryTemplate[] = [
       return value * (1 + (75 - p.satisfaction) / 25) * (1 + p.interest * 0.15);
     },
     setup: (c) => {
-      const rivals = Object.values(c.state.agencies).filter((a) => !a.isPlayer);
+      const rivals = rivalAgencies(c.state);
       if (!rivals.length) return false;
       c.rival = rivals[c.rng.weightedIndex(rivals.map((a) => a.reputation))];
       c.params.rival = c.rival.name;
@@ -703,7 +704,7 @@ export const TEMPLATES: StoryTemplate[] = [
     cooldown: 26,
     relevance: (c) => (c.agency.reputation >= 15 ? 1 : 0.3),
     setup: (c) => {
-      const rivals = Object.values(c.state.agencies).filter((a) => !a.isPlayer);
+      const rivals = rivalAgencies(c.state);
       c.rival = rivals[c.rng.weightedIndex(rivals.map((a) => a.reputation))];
       c.params.rival = c.rival.name;
       c.params.outlet = c.rng.pick(MEDIA_OUTLETS);

@@ -1,4 +1,5 @@
 import { emptyStory, SAVE_VERSION } from './gen/world';
+import { ensureCareer } from './agency/career';
 import type { GameState } from './types';
 
 /** Upgrade older save formats to the current version. */
@@ -14,6 +15,10 @@ export function migrateSave(raw: GameState): GameState {
     // v3: contract negotiations and action cooldowns.
     state.negotiations = [];
     state.cooldowns = {};
+  }
+  if (state.version < 4) {
+    // v4: agency specializations and the agent's career.
+    ensureCareer(state);
   }
   state.version = SAVE_VERSION;
   return state;

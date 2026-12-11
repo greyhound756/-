@@ -1,8 +1,29 @@
 // Public API of the simulation engine.
 export * from './types';
 export { Rng } from './rng';
-export { createNewGame, SAVE_VERSION } from './gen/world';
-export type { NewGameOptions } from './gen/world';
+export { createNewGame, previewAgencies, SAVE_VERSION } from './gen/world';
+export type { CareerStart, NewGameOptions } from './gen/world';
+export {
+  acceptOffer,
+  agencyStandings,
+  bookValue,
+  brandOf,
+  CareerError,
+  careerOf,
+  declineOffer,
+  effectiveReputation,
+  entryTerms,
+  followChance,
+  goIndependent,
+  independenceBlocker,
+  kindOf,
+  kindPitchBonus,
+  nextRole,
+  offerWeeksLeft,
+  rivalAgencies,
+  roleTerms,
+} from './agency/career';
+export { AGENCY_KINDS, CAREER, OWN_KINDS } from './config/agencies';
 export { advanceWeek, advanceWeeks } from './tick';
 export * from './contracts/contracts';
 export { clubPayroll as clubPayrollOf } from './contracts/contracts';

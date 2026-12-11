@@ -219,7 +219,7 @@ export interface StaffMember {
 export interface LedgerEntry {
   season: number;
   week: number;
-  kind: 'commission' | 'expense' | 'staff' | 'office' | 'bonus' | 'other';
+  kind: 'commission' | 'expense' | 'staff' | 'office' | 'bonus' | 'salary' | 'payout' | 'other';
   amount: number;
   label: string;
 }
@@ -236,9 +236,63 @@ export interface Agency {
   officeLevel: number;
   staff: StaffMember[];
   ledger: LedgerEntry[];
+  /** Specialization; changes who the agency attracts and how it pays its agents. */
+  kind?: AgencyKind;
+  /** Set on the player's desk while they work for another agency. */
+  parentId?: Id;
+  /** Client limit set by the employer (desk only). */
+  clientCap?: number;
 }
 
-export type InboxKind = 'negotiation' | 'prospect' | 'injury' | 'contract' | 'finance' | 'league' | 'client' | 'story';
+export type AgencyKind = 'powerhouse' | 'generalist' | 'boutique' | 'prospects' | 'european';
+export type CareerRole = 'junior' | 'agent' | 'senior' | 'partner';
+
+export interface JobOffer {
+  id: Id;
+  agencyId: Id;
+  role: CareerRole;
+  /** Yearly salary. */
+  salary: number;
+  /** Share of the commission the player's book earns. */
+  share: number;
+  /** Absolute week the offer lapses. */
+  expires: number;
+  /** Paid to the player when the offer buys their own agency. */
+  buyout?: number;
+}
+
+export interface CareerStint {
+  agencyId: Id;
+  name: string;
+  kind: AgencyKind;
+  mode: 'owner' | 'employee';
+  role?: CareerRole;
+  fromSeason: number;
+  toSeason?: number;
+  /** i18n key of how the stint ended. */
+  endKey?: string;
+}
+
+export interface Career {
+  mode: 'owner' | 'employee';
+  employerId?: Id;
+  role?: CareerRole;
+  /** Yearly salary (employee). */
+  salary: number;
+  /** Share of the book's commission kept by the player (owner: 1). */
+  share: number;
+  /** The boss's trust, 0..100 (employee). */
+  standing: number;
+  target?: { season: number; commission: number; clients: number };
+  /** Gross commission the player's book earned, by season. */
+  gross: Record<number, number>;
+  /** Client ids on the book last week; used to spot signings and departures. */
+  book: Id[];
+  offers: JobOffer[];
+  stints: CareerStint[];
+}
+
+export type InboxKind = 'negotiation' | 'prospect' | 'injury' | 'contract' | 'finance' | 'league' | 'client' | 'story' | 'career';
 
 export interface InboxMessage {
   id: Id;
@@ -381,6 +435,8 @@ export interface GameState {
   negotiations: Negotiation[];
   /** "<kind>:<playerId>" -> season when last used (pitches, trade requests...). */
   cooldowns: Record<string, number>;
+  /** Where the agent works: own agency or a desk at someone else's. */
+  career?: Career;
   /** End-of-season snapshots of the player's agency. */
   agencyLog?: AgencySeasonLog[];
 }

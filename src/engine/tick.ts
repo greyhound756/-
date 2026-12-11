@@ -24,6 +24,7 @@ import type { GameState, Id, Player, WeekResult } from './types';
 import { deadlineTrades, gmFirings, moraleWeek, playerOfTheWeek, tradeRumor, updatePoints, updateStreaks } from './story/ambient';
 import { recordClientForm, runStoryWeek } from './story/director';
 import { marketWeek, pruneNegotiations } from './negotiation/market';
+import { careerSeasonEnd, careerWeek, setSeasonTarget } from './agency/career';
 
 function playRegularWeek(state: GameState, rng: Rng): number {
   const week = state.date.week;
@@ -116,6 +117,7 @@ export function advanceWeek(state: GameState): WeekResult {
 
   processAgencyWeek(state);
   marketWeek(state, rng);
+  careerWeek(state, rng);
 
   // Story layer: form, morale, league news and situations for the agent.
   const deltas = updatePoints(state);
@@ -128,8 +130,10 @@ export function advanceWeek(state: GameState): WeekResult {
   // Advance the calendar.
   const prevPhase = state.date.phase;
   if (week >= CALENDAR.weeksPerSeason) {
+    careerSeasonEnd(state, rng);
     rolloverSeason(state, rng);
     pruneNegotiations(state);
+    setSeasonTarget(state);
     state.date.week = 1;
     seasonRolled = true;
   } else {

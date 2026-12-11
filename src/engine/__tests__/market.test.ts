@@ -89,7 +89,7 @@ describe('negotiation', () => {
 
   test('accepting the club counter usually signs a valid deal', () => {
     let signed = 0;
-    for (let seed = 1; seed <= 12; seed++) {
+    for (let seed = 1; seed <= 24; seed++) {
       const { s, n } = firstNegotiation(seed);
       const p = s.players[n.playerId];
       // Meet at the club's limit: the club is likely to say yes, the client often too.
@@ -152,7 +152,12 @@ describe('negotiation', () => {
     // Expire his deal this season and go to free agency.
     p.contract!.salaries = p.contract!.salaries.slice(0, s.date.season - p.contract!.startSeason + 1);
     p.age = Math.max(p.age, 28);
-    while (s.date.week < CALENDAR.freeAgencyWeek + 3) advanceWeek(s);
+    // An attentive agent keeps him on the books until free agency.
+    while (s.date.week < CALENDAR.freeAgencyWeek + 3) {
+      p.satisfaction = 90;
+      p.morale = 80;
+      advanceWeek(s);
+    }
     const offers = s.negotiations.filter((n) => n.playerId === p.id);
     expect(offers.length).toBeGreaterThan(0);
     while (s.date.week !== CALENDAR.freeAgencyActiveUntil + 1) advanceWeek(s);

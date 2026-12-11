@@ -1,4 +1,5 @@
 import { enManager } from './en.manager';
+import { enCareer } from './en.career';
 import { enMarket } from './en.market';
 import { enStory } from './en.story';
 
@@ -74,7 +75,6 @@ export const en = {
 
   // New career
   'newCareer.title': 'New career',
-  'newCareer.subtitle': 'Start your agency in the {league}.',
   'newCareer.agentName': 'Agent name',
   'newCareer.agentPlaceholder': 'e.g. Alex Kane',
   'newCareer.agencyName': 'Agency name',
@@ -355,6 +355,7 @@ export const en = {
   ...enStory,
   ...enMarket,
   ...enManager,
+  ...enCareer,
 } as const;
 
 export type StringKey = keyof typeof en;

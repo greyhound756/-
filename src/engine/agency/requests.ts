@@ -1,6 +1,7 @@
 // Agent actions outside the negotiating table: pitching a prospect to become a client,
 // asking a club to trade a client, and asking for a call-up from the farm.
 
+import { brandOf, effectiveReputation, kindOf, kindPitchBonus } from './career';
 import { CALENDAR } from '../config/league';
 import { RECRUIT, TRADE_REQUEST } from '../config/negotiation';
 import { addInbox, addNews } from '../messages';
@@ -52,9 +53,10 @@ export function pitchBlocker(state: GameState, p: Player): string | null {
 /** Chance the player signs with the agency for a given angle (0..1). */
 export function pitchChance(state: GameState, p: Player, angle: PitchAngle): number {
   const agency = agencyOf(state);
-  let c = RECRUIT.base + (agency.reputation - 50) / 150 + angleFit(p, angle);
+  const rep = effectiveReputation(state, agency);
+  let c = RECRUIT.base + (rep - 50) / 150 + angleFit(p, angle) + kindPitchBonus(kindOf(brandOf(state, agency)), p);
   // Stars expect a big agency.
-  c -= Math.max(0, p.ovr - 72) / 60 - agency.reputation / 400;
+  c -= Math.max(0, p.ovr - 72) / 60 - rep / 400;
   if (p.agencyId) c -= RECRUIT.representedPenalty * (p.satisfaction / 70);
   c -= p.interest * 0.03;
   return clamp(Math.round(c * 100) / 100, 0.03, 0.9);
