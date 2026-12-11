@@ -25,3 +25,4 @@ export * from './TextField';
 export * from './ActionSheet';
 export * from './Slider';
 export * from './Checkbox';
+export * from './DataTable';

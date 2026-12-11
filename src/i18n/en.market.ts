@@ -13,6 +13,7 @@ export const enMarket = {
   'neg.term': 'Term',
   'neg.teamValue': ' / team {value}',
   'neg.yrs': '{count} yrs',
+  'neg.yrs_one': '{count} yr',
   'neg.yr': '{count} yr',
   'neg.bonus.goals': '{threshold}-goal bonus',
   'neg.bonus.points': '{threshold}-point bonus',

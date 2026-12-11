@@ -11,6 +11,7 @@ import { NEGOTIATION } from '../config/negotiation';
 import { capFor, capSpace, contractEndSeason, isRfa, marketValue, minSalaryFor, salaryInSeason } from '../contracts/contracts';
 import { groupOf, moveToRoster } from '../league/roster';
 import { addInbox, addNews } from '../messages';
+import { logContract } from '../players/log';
 import { fullName } from '../players/ratings';
 import { clamp, Rng } from '../rng';
 import { clubName } from '../sim/playoffs';
@@ -328,6 +329,7 @@ function signDeal(state: GameState, rng: Rng, n: Negotiation, o: Offer): OfferOu
     p.contract = buildContract(state, n, o, p, clubId);
     if (p.clubId !== clubId) placeOnClub(state, p, clubId);
   }
+  logContract(state, p, n.kind === 'extension' ? 'extension' : 'agent');
   n.status = 'signed';
   n.counter = o;
   for (const x of state.negotiations) if (x !== n && x.status === 'open' && x.playerId === p.id) x.status = 'lost';

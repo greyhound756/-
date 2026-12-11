@@ -6,6 +6,7 @@ import { CALENDAR } from '../config/league';
 import { NEGOTIATION } from '../config/negotiation';
 import { capSpace, marketValue, minSalaryFor, capFor } from '../contracts/contracts';
 import { addInbox } from '../messages';
+import { logContract } from '../players/log';
 import { fullName } from '../players/ratings';
 import { clamp, Rng } from '../rng';
 import { clubName } from '../sim/playoffs';
@@ -134,6 +135,7 @@ function clientSignsAlone(state: GameState, p: Player, n: Negotiation): void {
     twoWay: false,
   };
   placeOnClub(state, p, n.clubId);
+  logContract(state, p, 'alone');
   n.status = 'signed';
   for (const x of state.negotiations) if (x !== n && x.status === 'open' && x.playerId === p.id) x.status = 'lost';
   p.satisfaction = clamp(p.satisfaction - 8, 0, 100);
@@ -165,6 +167,7 @@ export function fileArbitration(state: GameState, playerId: Id): { awarded: bool
     }
     p.contract = { clubId, type: 'standard', startSeason, salaries: new Array(years).fill(salary), signingBonus: 0, bonuses: [], ntc: 'none', twoWay: false };
     placeOnClub(state, p, clubId);
+    logContract(state, p, 'arbitration');
     for (const n of openNegotiationsFor(state, p.id)) n.status = n.clubId === clubId ? 'signed' : 'lost';
     addInbox(state, 'contract', 'inbox.arbitration.title', 'inbox.arbitration.body', params, { playerId: p.id, clubId });
     return { awarded: true, salary, years };

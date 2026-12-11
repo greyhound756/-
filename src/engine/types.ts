@@ -144,6 +144,29 @@ export interface Player {
   agentFee?: number;
   /** Qualifying offer tendered by the club holding RFA rights. */
   qualifyingOffer?: number;
+  /** Contracts signed during the career (newest last). */
+  contractLog?: ContractLogEntry[];
+  /** Injuries during the career (newest last). */
+  injuryLog?: InjuryLogEntry[];
+}
+
+export interface ContractLogEntry {
+  season: number;
+  week: number;
+  clubId: Id;
+  startSeason: number;
+  years: number;
+  capHit: number;
+  type: ContractType;
+  /** How it came about. */
+  how: 'initial' | 'elc' | 'signed' | 'reSigned' | 'extension' | 'agent' | 'arbitration' | 'alone';
+}
+
+export interface InjuryLogEntry {
+  season: number;
+  week: number;
+  name: string;
+  weeks: number;
 }
 
 export type ClubStrategy = 'contender' | 'bubble' | 'rebuild';
@@ -287,6 +310,18 @@ export interface SeasonSummary {
   mvpId: Id | null;
   bestGoalieId: Id | null;
   rookieId: Id | null;
+  /** Final regular-season table and playoff round reached (0 = missed, 5 = champion). */
+  table?: { clubId: Id; w: number; l: number; otl: number; pts: number; gf: number; ga: number; po: number }[];
+}
+
+export interface AgencySeasonLog {
+  season: number;
+  reputation: number;
+  clients: number;
+  cash: number;
+  commission: number;
+  /** Rank among all agencies by reputation. */
+  rank: number;
 }
 
 export interface RetiredPlayer {
@@ -346,6 +381,8 @@ export interface GameState {
   negotiations: Negotiation[];
   /** "<kind>:<playerId>" -> season when last used (pitches, trade requests...). */
   cooldowns: Record<string, number>;
+  /** End-of-season snapshots of the player's agency. */
+  agencyLog?: AgencySeasonLog[];
 }
 
 // ---------------------------------------------------------------------------

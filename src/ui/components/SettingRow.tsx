@@ -15,10 +15,13 @@ export interface SettingRowProps {
 
 export function SettingRow({ icon: Icon, title, subtitle, onPress, toggle, tone = 'text' }: SettingRowProps) {
   const t = useTheme();
+  const press = onPress ?? (toggle ? () => toggle.onChange(!toggle.value) : undefined);
   return (
     <Pressable
-      onPress={onPress}
-      disabled={!onPress}
+      onPress={press}
+      disabled={!press}
+      accessibilityRole={toggle ? 'switch' : onPress ? 'button' : undefined}
+      accessibilityState={toggle ? { checked: toggle.value } : undefined}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, paddingVertical: t.spacing.md, opacity: pressed ? 0.7 : 1 })}
     >
       {Icon ? <Icon size={t.sizes.icon} color={tone === 'negative' ? t.colors.negative : t.colors.textSecondary} strokeWidth={2} /> : null}
@@ -36,6 +39,7 @@ export function SettingRow({ icon: Icon, title, subtitle, onPress, toggle, tone 
         <Switch
           value={toggle.value}
           onValueChange={toggle.onChange}
+          accessible={false}
           trackColor={{ true: t.colors.accent, false: t.colors.fillStrong }}
           thumbColor={t.colors.onAccent}
         />

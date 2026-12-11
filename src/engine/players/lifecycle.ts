@@ -1,4 +1,5 @@
 import { DEVELOPMENT, INJURIES, RETIREMENT } from '../config/players';
+import { logInjury } from './log';
 import { applyOvrChange, fullName } from './ratings';
 import { addInbox, addNews } from '../messages';
 import { clamp, Rng } from '../rng';
@@ -28,6 +29,7 @@ export function injurePlayer(state: GameState, rng: Rng, p: Player): void {
   const t = types[rng.weightedIndex(types.map((x) => x.weight))];
   const weeks = rng.int(t.weeks[0], t.weeks[1]);
   p.injury = { name: t.name, weeksLeft: weeks, severity: t.severity };
+  logInjury(state, p, t.name, weeks);
   if (p.agencyId === state.playerAgencyId) {
     addInbox(state, 'injury', 'inbox.injury.title', 'inbox.injury.body', { name: fullName(p), injury: t.name, weeks }, { playerId: p.id });
   } else if (p.level === 'main' && p.ovr >= 82 && t.severity !== 'minor') {

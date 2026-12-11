@@ -3,6 +3,7 @@ import { capFor, capSpace, contractEndSeason, marketValue as marketValueOf, minS
 import { addInbox, addNews } from '../messages';
 import { groupOf, moveToFarm } from '../league/roster';
 import { tradePlayer } from '../league/trades';
+import { logContract } from '../players/log';
 import { applyOvrChange, fullName } from '../players/ratings';
 import { clamp, Rng } from '../rng';
 import { clubName } from '../sim/playoffs';
@@ -55,6 +56,7 @@ function extend(state: GameState, p: Player, years: number, salary: number): boo
   c.startSeason = c.startSeason + keepFrom;
   c.type = 'standard';
   c.twoWay = false;
+  logContract(state, p, 'extension');
   return true;
 }
 

@@ -1,4 +1,5 @@
 import { AGENCY, CAP, DIFFICULTY } from '../config/economy';
+import { logContract } from '../players/log';
 import { LEAGUE } from '../config/league';
 import { GENERATION } from '../config/players';
 import { AGENCY_NAMES, CLUB_SEEDS } from '../data/clubs';
@@ -96,6 +97,7 @@ function giveExistingContract(state: GameState, rng: Rng, p: Player, clubId: Id)
     for (let i = 0; i < extra; i++) c.salaries.push(c.salaries[c.salaries.length - 1]);
   }
   p.contract = c;
+  logContract(state, p, 'initial');
 }
 
 function buildRoster(state: GameState, rng: Rng, club: Club, quality: number): void {

@@ -1,3 +1,4 @@
+import { enManager } from './en.manager';
 import { enMarket } from './en.market';
 import { enStory } from './en.story';
 
@@ -30,8 +31,10 @@ export const en = {
   'common.ovr': 'OVR',
   'common.perYear': '{amount} / yr',
   'common.years': '{count} yrs',
+  'common.years_one': '{count} yr',
   'common.year': '{count} yr',
   'common.seasons': '{count} seasons',
+  'common.seasons_one': '{count} season',
   'common.season1': '1 season',
   'common.error': 'Something went wrong',
 
@@ -187,6 +190,7 @@ export const en = {
   'scouting.college': 'College',
   'scouting.europe': 'Europe',
   'scouting.agents': '{count} agents',
+  'scouting.agents_one': '{count} agent',
   'scouting.agent1': '1 agent',
   'scouting.noAgent': 'no agent',
   'scouting.yours': 'your client',
@@ -245,6 +249,7 @@ export const en = {
   'agency.noStaff': 'No staff yet. Hiring arrives in a later update.',
   'agency.rankings': 'Agency rankings',
   'agency.clientsShort': '{count} clients',
+  'agency.clientsShort_one': '{count} client',
   'agency.history': 'Past champions',
   'agency.news': 'League news',
   'agency.settings': 'Settings',
@@ -349,6 +354,7 @@ export const en = {
 
   ...enStory,
   ...enMarket,
+  ...enManager,
 } as const;
 
 export type StringKey = keyof typeof en;

@@ -46,6 +46,10 @@ export const typography = {
   labelStrong: { size: 13.5, line: 18, weight: 'bold', tracking: 0 },
   caption: { size: 12, line: 16, weight: 'medium', tracking: 0 },
   tab: { size: 11.5, line: 14, weight: 'semibold', tracking: 0 },
+  /** Dense data tables (manager screens). */
+  cell: { size: 12.5, line: 16, weight: 'medium', tracking: 0 },
+  cellStrong: { size: 12.5, line: 16, weight: 'bold', tracking: 0 },
+  cellHeader: { size: 10.5, line: 14, weight: 'bold', tracking: 0.2 },
 } as const satisfies Record<string, { size: number; line: number; weight: FontWeight; tracking: number }>;
 
 export type TypographyVariant = keyof typeof typography;
@@ -66,6 +70,10 @@ export const sizes = {
   sliderTrack: 6,
   sliderThumb: 20,
   checkbox: 24,
+  /** Dense table rows. */
+  tableRow: 34,
+  tableHeader: 30,
+  tableNameCol: 140,
 } as const;
 
 export interface ShadowToken {

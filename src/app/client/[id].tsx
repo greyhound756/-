@@ -17,6 +17,9 @@ import {
   Screen,
   SegmentedTabs,
   StatTile,
+  DataTable,
+  FactGrid,
+  type Column,
 } from '@/ui/components';
 import { makeStyles, useTheme } from '@/ui/theme';
 import { t } from '@/i18n';
@@ -34,7 +37,8 @@ import {
 } from '@/engine';
 import { useGame, useWorld } from '@/state/gameStore';
 import { contractDisplay, fullName, initials, seasonTotals, storyDeadline, storyOutcome, storyTitle, teamLabel } from '@/state/selectors';
-import { pct, signed, svPct } from '@/utils/format';
+import { money, pct, signed, svPct } from '@/utils/format';
+import { careerLines, careerTotals, clubCity, fmtSv, goalieSeason, playerAwards, signedNum, skaterSeason, type CareerLine } from '@/state/stats';
 import { confirmDialog, notify } from '@/utils/dialog';
 
 type Tab = 'overview' | 'skills' | 'stats' | 'history';
@@ -278,79 +282,193 @@ function Skills({ p }: { p: Player }) {
 
 function Stats({ p }: { p: Player }) {
   const game = useWorld();
-  const totals = seasonTotals(p, game.date.season);
-  if (!totals.skater && !totals.goalie) return <EmptyState text={t('client.noStats')} />;
-  if (totals.goalie) {
-    const g = totals.goalie;
-    const gaa = g.gp ? ((g.ga / g.gp)).toFixed(2) : '—';
-    return (
-      <Card padding="xl">
-        <KeyValueRow label={t('client.games')} value={String(g.gp)} />
-        <KeyValueRow label={t('client.wins')} value={`${g.w}-${g.l}-${g.otl}`} />
-        <KeyValueRow label={t('client.svPct')} value={svPct(g.sa - g.ga, g.sa)} />
-        <KeyValueRow label={t('client.gaa')} value={gaa} />
-        <KeyValueRow label={t('client.shutouts')} value={String(g.so)} />
-      </Card>
-    );
-  }
-  const k = totals.skater!;
+  const theme = useTheme();
+  const season = game.date.season;
+  const goalie = p.pos === 'G';
+  const lines = careerLines(game, p);
+  const tot = careerTotals(p);
+  const reg = goalie ? goalieSeason(p, season) : skaterSeason(p, season);
+  const po = goalie ? goalieSeason(p, season, true) : skaterSeason(p, season, true);
+  const facts = (r: typeof reg): [string, string][] =>
+    'w' in r
+      ? [
+          [t('league.gp'), String(r.gp)],
+          [t('client.record'), `${r.w}-${r.l}-${r.otl}`],
+          [t('league.sv'), fmtSv(r.sv)],
+          [t('league.gaa'), r.gp ? r.gaa.toFixed(2) : '—'],
+          [t('league.so'), String(r.so)],
+        ]
+      : [
+          [t('league.gp'), String(r.gp)],
+          [t('league.g'), String(r.g)],
+          [t('league.a'), String(r.a)],
+          [t('league.p'), String(r.pts)],
+          [t('league.pm'), signedNum(r.pm)],
+          [t('league.pim'), String(r.pim)],
+          [t('league.sog'), String(r.shots)],
+          [t('league.shPct'), r.shots ? `${((r.g / r.shots) * 100).toFixed(1)}%` : '—'],
+        ];
+  const colLabels = goalie ? ['league.w', 'league.l', 'league.sv', 'league.gaa', 'league.so'] : ['league.g', 'league.a', 'league.p', 'league.pm', 'league.pim'];
   return (
-    <Card padding="xl">
-      <KeyValueRow label={t('client.games')} value={String(k.gp)} />
-      <KeyValueRow label={t('client.goals')} value={String(k.g)} />
-      <KeyValueRow label={t('client.assists')} value={String(k.a)} />
-      <KeyValueRow label="PTS" value={String(k.g + k.a)} />
-      <KeyValueRow label={t('client.plusMinus')} value={signed(k.pm)} tone={k.pm > 0 ? 'positive' : k.pm < 0 ? 'negative' : 'text'} />
-      <KeyValueRow label="PIM" value={String(k.pim)} />
-      <KeyValueRow label="SOG" value={String(k.shots)} />
-    </Card>
+    <>
+      <Card padding="lg">
+        <AppText variant="labelStrong" color="textSecondary">
+          {seasonLabel(season)} · {t('client.regular')}
+        </AppText>
+        <FactGrid columns={4} items={facts(reg)} />
+        {po.gp ? (
+          <>
+            <Divider />
+            <AppText variant="labelStrong" color="textSecondary" style={{ marginTop: theme.spacing.sm }}>
+              {t('league.playoffs')}
+            </AppText>
+            <FactGrid columns={4} items={facts(po)} />
+          </>
+        ) : null}
+      </Card>
+      <Card padding="lg">
+        <AppText variant="labelStrong" color="textSecondary">
+          {t('client.careerPro')}
+        </AppText>
+        <FactGrid
+          columns={4}
+          items={[
+            [t('client.seasons'), String(tot.seasons)],
+            [t('league.gp'), String(tot.gp)],
+            ...(goalie
+              ? ([
+                  [t('league.w'), String(tot.w)],
+                  [t('league.so'), String(tot.so)],
+                ] as [string, string][])
+              : ([
+                  [t('league.g'), String(tot.g)],
+                  [t('league.p'), String(tot.g + tot.a)],
+                ] as [string, string][])),
+            [t('client.poGp'), String(tot.poGp)],
+          ]}
+        />
+      </Card>
+      <DataTable<CareerLine>
+        rows={lines}
+        rowKey={(l) => l.key}
+        first={{ key: 'season', label: t('history.season'), width: 0, text: (l) => `${l.season}${l.playoffs ? ' ' + t('client.poShort') : ''}` }}
+        columns={[
+          { key: 'team', label: t('league.teamShort'), width: 92, align: 'left', text: (l) => l.team },
+          { key: 'lvl', label: t('client.lvl'), width: 40, align: 'center', text: (l) => l.level },
+          { key: 'gp', label: t('league.gp'), width: 34, text: (l) => String(l.gp) },
+          ...colLabels.map((k, i): Column<CareerLine> => ({ key: k, label: t(k), width: i >= 2 && goalie ? 46 : 38, text: (l) => String(l.c[i]), strong: !goalie && i === 2 })),
+        ]}
+        emptyText={t('client.noStats')}
+      />
+    </>
   );
 }
 
 function History({ p }: { p: Player }) {
   const game = useWorld();
   const theme = useTheme();
-  const lines = p.stats.slice().reverse();
-  if (!lines.length) return <EmptyState text={t('client.noStats')} />;
-  const goalie = p.pos === 'G';
-  const cols = goalie ? ['client.history.gp', 'client.history.w', 'client.history.sv'] : ['client.history.gp', 'client.history.g', 'client.history.a', 'client.history.p'];
+  const awards = playerAwards(game, p.id);
+  const contracts = (p.contractLog ?? []).slice().reverse();
+  const injuries = (p.injuryLog ?? []).slice().reverse();
+  const talks = game.negotiations.filter((n) => n.playerId === p.id).slice().reverse();
+  const draft = p.draft ? t('client.draftLine', { season: seasonLabel(p.draft.season), round: p.draft.round, pick: p.draft.pick, club: clubCity(game, p.draft.clubId) }) : t('client.undrafted');
   return (
-    <Card padding="lg">
-      <View style={{ flexDirection: 'row', paddingBottom: theme.spacing.sm }}>
-        <AppText variant="caption" color="textSecondary" style={{ flex: 1 }}>
-          {t('client.history.season')}
+    <>
+      <Card padding="lg">
+        <AppText variant="labelStrong" color="textSecondary">
+          {t('client.bio')}
         </AppText>
-        {cols.map((c) => (
-          <AppText key={c} variant="caption" color="textSecondary" style={{ width: 40 }} align="right">
-            {t(c)}
-          </AppText>
-        ))}
-      </View>
-      {lines.map((l, i) => {
-        const team = l.level === 'main' && game.clubs[l.team] ? game.clubs[l.team].abbr : l.team;
-        const vals = goalie
-          ? [l.goalie?.gp ?? 0, l.goalie?.w ?? 0, svPct((l.goalie?.sa ?? 0) - (l.goalie?.ga ?? 0), l.goalie?.sa ?? 0)]
-          : [l.skater?.gp ?? 0, l.skater?.g ?? 0, l.skater?.a ?? 0, (l.skater?.g ?? 0) + (l.skater?.a ?? 0)];
-        return (
-          <View key={`${l.season}-${l.team}-${i}`}>
-            <Divider />
-            <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: theme.spacing.sm }}>
-              <View style={{ flex: 1 }}>
-                <AppText variant="labelStrong">{seasonLabel(l.season)}</AppText>
-                <AppText variant="caption" color="textSecondary" numberOfLines={1}>
-                  {team}
-                </AppText>
-              </View>
-              {vals.map((v, j) => (
-                <AppText key={j} variant="label" style={{ width: 40 }} align="right" tabular>
-                  {v}
-                </AppText>
-              ))}
+        <FactGrid
+          columns={2}
+          items={[
+            [t('client.born'), `${p.birthYear} · ${p.hometown}`],
+            [t('client.nationality'), p.nationality],
+            [t('client.shoots'), p.shoots === 'L' ? t('client.left') : t('client.right')],
+            [t('client.proSeasons'), String(p.proSeasons)],
+            [t('client.draft'), draft],
+            [t('client.rights'), clubCity(game, p.rightsClubId)],
+            [t('client.agentCol'), p.agencyId ? game.agencies[p.agencyId]?.name ?? '—' : t('client.noAgent')],
+            [t('client.level'), t(`level.${p.level}`)],
+          ]}
+        />
+      </Card>
+
+      <SectionLabel text={`${t('client.awards')} · ${awards.length}`} />
+      {awards.length ? (
+        <Card padding="lg" style={{ gap: theme.spacing.xs }}>
+          {awards.map((a, i) => (
+            <View key={i} style={{ flexDirection: 'row' }}>
+              <AppText variant="cell" color="textSecondary" style={{ width: 70 }} tabular>
+                {seasonLabel(a.season)}
+              </AppText>
+              <AppText variant="cellStrong">{a.label}</AppText>
             </View>
-          </View>
-        );
-      })}
-    </Card>
+          ))}
+        </Card>
+      ) : (
+        <EmptyLine text={t('client.noAwards')} />
+      )}
+
+      <SectionLabel text={t('client.contractHistory')} />
+      <DataTable
+        rows={contracts}
+        rowKey={(c) => `${c.season}-${c.week}-${c.clubId}`}
+        first={{ key: 'when', label: t('client.signed'), width: 0, text: (c) => `${seasonLabel(c.season)} · ${t('common.weekShort', { week: c.week })}` }}
+        columns={[
+          { key: 'club', label: t('league.teamShort'), width: 48, align: 'left', text: (c) => game.clubs[c.clubId]?.abbr ?? '—' },
+          { key: 'yrs', label: t('client.yrs'), width: 36, text: (c) => String(c.years) },
+          { key: 'hit', label: t('league.capHit'), width: 74, text: (c) => money(c.capHit) },
+          { key: 'how', label: t('client.how'), width: 120, align: 'left', text: (c) => t(`contract.how.${c.how}`) },
+        ]}
+        emptyText={t('client.noContracts')}
+      />
+
+      <SectionLabel text={`${t('client.injuries')} · ${injuries.length}`} />
+      <DataTable
+        rows={injuries}
+        rowKey={(c) => `${c.season}-${c.week}-${c.name}`}
+        first={{ key: 'when', label: t('client.when'), width: 0, text: (c) => `${seasonLabel(c.season)} · ${t('common.weekShort', { week: c.week })}` }}
+        columns={[
+          { key: 'name', label: t('client.injury'), width: 130, align: 'left', text: (c) => t(c.name) },
+          { key: 'wk', label: t('client.weeksOut'), width: 48, text: (c) => String(c.weeks) },
+        ]}
+        emptyText={t('client.noInjuries')}
+      />
+
+      {talks.length ? (
+        <>
+          <SectionLabel text={t('client.negotiations')} />
+          <DataTable
+            rows={talks}
+            rowKey={(n) => n.id}
+            first={{ key: 'club', label: t('league.team'), width: 0, text: (n) => clubCity(game, n.clubId) }}
+            columns={[
+              { key: 'kind', label: t('client.kind'), width: 76, align: 'left', text: (n) => t(`market.kind.${n.kind}`) },
+              { key: 'last', label: t('client.lastOffer'), width: 96, text: (n) => `${n.counter.years} × ${money(n.counter.salary)}` },
+              { key: 'st', label: t('market.status'), width: 76, align: 'left', text: (n) => t(`client.neg.${n.status}`) },
+            ]}
+            onRowPress={(n) => router.push(`/negotiation/${n.id}`)}
+          />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function SectionLabel({ text }: { text: string }) {
+  const theme = useTheme();
+  return (
+    <AppText variant="labelStrong" color="textSecondary" style={{ marginTop: theme.spacing.xs }}>
+      {text}
+    </AppText>
+  );
+}
+
+function EmptyLine({ text }: { text: string }) {
+  return (
+    <AppText variant="label" color="textMuted">
+      {text}
+    </AppText>
   );
 }
 

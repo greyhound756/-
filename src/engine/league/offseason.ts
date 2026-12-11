@@ -34,6 +34,7 @@ import {
 } from './roster';
 
 import { qualifyClient } from '../negotiation/market';
+import { logContract } from '../players/log';
 import { qualifyingOffer } from '../negotiation/negotiation';
 
 const isClient = (state: GameState, p: Player) => p.agencyId === state.playerAgencyId;
@@ -138,7 +139,18 @@ export function computeAwards(state: GameState): Omit<SeasonSummary, 'championId
 export function finishSeasonHistory(state: GameState): void {
   const awards = computeAwards(state);
   const { champion, runnerUp } = championOf(state);
-  state.history.push({ ...awards, championId: champion, runnerUpId: runnerUp });
+  // Final table snapshot with the playoff round each club reached.
+  const reached: Record<string, number> = {};
+  for (const s of state.league.playoffs) {
+    reached[s.high] = Math.max(reached[s.high] ?? 0, s.round);
+    reached[s.low] = Math.max(reached[s.low] ?? 0, s.round);
+  }
+  if (champion) reached[champion] = 5;
+  const table = state.clubOrder.map((id) => {
+    const r = state.league.standings[id];
+    return { clubId: id, w: r.w, l: r.l, otl: r.otl, pts: r.pts, gf: r.gf, ga: r.ga, po: reached[id] ?? 0 };
+  });
+  state.history.push({ ...awards, championId: champion, runnerUpId: runnerUp, table });
   if (awards.topScorerId) {
     const p = state.players[awards.topScorerId];
     addNews(state, 'news.topScorer', { name: fullName(p), points: awards.topScorerPoints }, { playerId: p.id });
@@ -220,6 +232,7 @@ export function runDraft(state: GameState, rng: Rng): void {
       if (p.ovr >= 64) {
         const club = state.clubs[clubId];
         p.contract = makeAiContract(rng, state, p, clubId, season + 1);
+        logContract(state, p, 'elc');
         p.clubId = clubId;
         moveToFarm(state, club, p);
       }
@@ -262,6 +275,7 @@ export function aiReSign(state: GameState, rng: Rng): void {
       if (c.salaries[0] > space && !rosterIds.includes(p.id)) continue;
       if (c.salaries[0] > space + p.contract!.salaries[p.contract!.salaries.length - 1]) continue;
       p.contract = c;
+      logContract(state, p, 'reSigned');
       if (isClient(state, p)) {
         addInbox(state, 'contract', 'inbox.reSigned.title', 'inbox.reSigned.body', {
           name: fullName(p),
@@ -403,6 +417,7 @@ function graduate(state: GameState, rng: Rng, p: Player, newSeason: number): voi
   if (p.rightsClubId && p.ovr >= 58) {
     const club = state.clubs[p.rightsClubId];
     p.contract = makeAiContract(rng, state, p, club.id, newSeason);
+    logContract(state, p, 'elc');
     p.clubId = club.id;
     moveToFarm(state, club, p);
     return;
@@ -431,6 +446,7 @@ function pruneFreeAgents(state: GameState): void {
 export function rolloverSeason(state: GameState, rng: Rng): void {
   const oldSeason = state.date.season;
   const season = oldSeason + 1;
+  logAgencySeason(state, oldSeason);
   state.league.capBySeason[season] = nextCap(rng, capFor(state, oldSeason));
   state.league.minSalaryBySeason[season] = roundTo(minSalaryFor(state, oldSeason) + CAP.minSalaryGrowth, 25_000);
   state.date.season = season;
@@ -472,4 +488,19 @@ export function rolloverSeason(state: GameState, rng: Rng): void {
 
   // Keep the ledger bounded.
   for (const a of Object.values(state.agencies)) if (a.ledger.length > 300) a.ledger.splice(0, a.ledger.length - 300);
+}
+
+/** Snapshot the player's agency at the end of a season (history and records). */
+function logAgencySeason(state: GameState, season: number): void {
+  const a = state.agencies[state.playerAgencyId];
+  const ranked = Object.values(state.agencies).sort((x, y) => y.reputation - x.reputation);
+  const commission = a.ledger.filter((e) => e.season === season && e.kind === 'commission').reduce((s, e) => s + e.amount, 0);
+  (state.agencyLog ??= []).push({
+    season,
+    reputation: Math.round(a.reputation),
+    clients: a.clients.length,
+    cash: a.cash,
+    commission,
+    rank: ranked.findIndex((x) => x.id === a.id) + 1,
+  });
 }

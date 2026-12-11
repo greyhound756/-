@@ -8,11 +8,15 @@ export function setLanguage(code: string): void {
   current = languages[code] ?? en;
 }
 
+const lookup = (key: string): string | undefined => (current as Record<string, string>)[key] ?? (en as Record<string, string>)[key];
+
 export type Params = Record<string, string | number>;
 
 /** Translate a key. Unknown keys are returned as-is so engine-provided keys never crash the UI. */
 export function t(key: StringKey | string, params?: Params): string {
-  const template = (current as Record<string, string>)[key] ?? (en as Record<string, string>)[key] ?? key;
+  // `{count}` of 1 picks the `<key>_one` variant when one exists.
+  if (params?.count === 1 && lookup(`${key}_one`) != null) key = `${key}_one`;
+  const template = lookup(key) ?? key;
   if (!params) return template;
   return template.replace(/\{(\w+)\}/g, (m, k: string) => {
     const v = params[k];

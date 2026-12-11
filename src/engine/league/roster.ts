@@ -1,4 +1,5 @@
 import { LEAGUE } from '../config/league';
+import { logContract } from '../players/log';
 import { GENERATION } from '../config/players';
 import { capSpace, makeAiContract, marketValue, minSalaryFor, capFor } from '../contracts/contracts';
 import { createPlayer } from '../gen/players';
@@ -63,6 +64,7 @@ export function moveToFarm(state: GameState, club: Club, p: Player): void {
 export function signPlayer(state: GameState, rng: Rng, club: Club, p: Player, toRoster: boolean, startSeason: number): void {
   const space = capSpace(state, club.id, startSeason);
   p.contract = makeAiContract(rng, state, p, club.id, startSeason, toRoster ? Math.max(space, minSalaryFor(state, startSeason)) : undefined);
+  logContract(state, p, 'signed');
   p.clubId = club.id;
   p.rightsClubId = club.id;
   removeFrom(state.league.freeAgents, p.id);
