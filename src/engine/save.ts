@@ -10,6 +10,11 @@ export function migrateSave(raw: GameState): GameState {
     state.story = emptyStory();
     for (const id in state.players) if (state.players[id].morale == null) state.players[id].morale = 60;
   }
+  if (state.version < 3) {
+    // v3: contract negotiations and action cooldowns.
+    state.negotiations = [];
+    state.cooldowns = {};
+  }
   state.version = SAVE_VERSION;
   return state;
 }

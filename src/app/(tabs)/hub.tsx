@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowRight } from 'lucide-react-native';
+import { ArrowRight, Handshake } from 'lucide-react-native';
 import {
   ActionSheet,
   AppText,
@@ -20,7 +20,7 @@ import { makeStyles, useTheme } from '@/ui/theme';
 import { t } from '@/i18n';
 import { clientLimit, pendingEvents, phaseForWeek, type Phase } from '@/engine';
 import { useGame, useWorld } from '@/state/gameStore';
-import { clientsOf, clientSubtitle, fullName, inboxDisplay, inboxTarget, initials, storyDeadline, storyIcon, storyTitle } from '@/state/selectors';
+import { clientsOf, clientSubtitle, fullName, inboxDisplay, inboxTarget, initials, negotiationTitle, negWeeksLeft, openClientNegotiations, storyDeadline, storyIcon, storyTitle } from '@/state/selectors';
 import { money } from '@/utils/format';
 
 const INBOX_PREVIEW = 2;
@@ -40,7 +40,8 @@ export default function Hub() {
   const agency = game.agencies[game.playerAgencyId];
   const clients = clientsOf(game).sort((a, b) => b.ovr - a.ovr);
   const decisions = pendingEvents(game);
-  const inbox = game.inbox.filter((m) => !(m.eventId && decisions.some((e) => e.id === m.eventId)));
+  const talks = openClientNegotiations(game);
+  const inbox = game.inbox.filter((m) => !(m.eventId && decisions.some((e) => e.id === m.eventId)) && !(m.negotiationId && talks.some((n) => n.id === m.negotiationId)));
   const preview = useMemo(
     () => [...inbox.filter((m) => !m.read), ...inbox.filter((m) => m.read)].slice(0, INBOX_PREVIEW),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -107,6 +108,28 @@ export default function Hub() {
                 onPress={() => router.push(`/event/${ev.id}`)}
               />
             ))}
+          </View>
+        </>
+      ) : null}
+
+      {talks.length ? (
+        <>
+          <SectionHeader title={t('hub.negotiations')} action={String(talks.length)} />
+          <View style={{ gap: theme.spacing.md }}>
+            {talks.map((n) => {
+              const left = negWeeksLeft(game, n);
+              return (
+                <InboxItem
+                  key={n.id}
+                  icon={Handshake}
+                  tone="blue"
+                  title={negotiationTitle(game, n)}
+                  subtitle={`${t('neg.round', { round: n.round, max: n.maxRounds })} · ${left <= 1 ? t('neg.expiresSoon') : t('neg.expires', { weeks: left })}`}
+                  unread={n.round === 1}
+                  onPress={() => router.push(`/negotiation/${n.id}`)}
+                />
+              );
+            })}
           </View>
         </>
       ) : null}

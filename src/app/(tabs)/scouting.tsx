@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { Search } from 'lucide-react-native';
 import { AppText, Avatar, Button, Card, EmptyState, FilterPills, RatingBadge, Screen, TextField } from '@/ui/components';
@@ -112,7 +112,7 @@ function ProspectCard({ p, range, grade, mine }: { p: Player; range: string; gra
             {agentsText}
           </AppText>
         </AppText>
-        <Button size="sm" label={t('scouting.pitch')} disabled={mine} onPress={() => Alert.alert(t('scouting.pitchSoon'))} />
+        <Button size="sm" label={t('scouting.pitch')} disabled={mine} onPress={() => router.push(`/pitch/${p.id}`)} />
       </View>
     </Card>
   );

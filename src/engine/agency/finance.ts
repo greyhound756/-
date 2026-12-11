@@ -20,7 +20,7 @@ export function weeklyStaffCost(agency: Agency): number {
 export function weeklyCommission(state: GameState, agency: Agency, p: Player): number {
   if (!p.contract) return 0;
   const salary = salaryInSeason(p.contract, state.date.season);
-  return Math.round((salary / CALENDAR.weeksPerSeason) * agency.commissionRate);
+  return Math.round((salary / CALENDAR.weeksPerSeason) * (p.agentFee ?? agency.commissionRate));
 }
 
 /** Apply weekly income and expenses to the player's agency. */

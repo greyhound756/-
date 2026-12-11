@@ -33,6 +33,9 @@ import {
   updateClubStrategies,
 } from './roster';
 
+import { qualifyClient } from '../negotiation/market';
+import { qualifyingOffer } from '../negotiation/negotiation';
+
 const isClient = (state: GameState, p: Player) => p.agencyId === state.playerAgencyId;
 
 // ---------------------------------------------------------------------------
@@ -243,6 +246,8 @@ export function aiReSign(state: GameState, rng: Rng): void {
     const club = state.clubs[clubId];
     const list = expiring(state, club).sort((a, b) => b.ovr - a.ovr);
     for (const p of list) {
+      // Clients are re-signed only through the agent's negotiation.
+      if (isClient(state, p)) continue;
       const rosterIds = club.roster;
       const sameGroup = rosterIds.map((id) => state.players[id]).filter((x) => groupOf(x.pos) === groupOf(p.pos));
       const median = sameGroup.map((x) => x.ovr).sort((a, b) => b - a)[Math.floor(sameGroup.length / 2)] ?? 65;
@@ -277,15 +282,18 @@ export function expireContracts(state: GameState): void {
     for (const p of expiring(state, club)) {
       removeFrom(club.roster, p.id);
       removeFrom(club.farm, p.id);
+      const client = isClient(state, p);
+      // A club may qualify its client RFAs (keeps the rights; the agent negotiates).
+      const qualify = client && isRfa(p) ? qualifyClient(state, club, p) : false;
+      if (qualify) p.qualifyingOffer = qualifyingOffer(state, p);
       p.contract = null;
       p.clubId = null;
       p.level = 'fa';
       p.minorTeam = null;
-      // RFA rights are kept by the club in later stages; for now they become free agents.
-      p.rightsClubId = null;
+      p.rightsClubId = qualify ? club.id : null;
       state.league.freeAgents.push(p.id);
-      if (isClient(state, p)) {
-        addInbox(state, 'contract', 'inbox.freeAgent.title', 'inbox.freeAgent.body', { name: fullName(p) }, { playerId: p.id });
+      if (client) {
+        addInbox(state, 'contract', qualify ? 'inbox.qualified.title' : 'inbox.freeAgent.title', qualify ? 'inbox.qualified.body' : 'inbox.freeAgent.body', { name: fullName(p), club: clubName(state, club.id) }, { playerId: p.id });
       }
     }
   }
@@ -321,6 +329,7 @@ export function aiFreeAgency(state: GameState, rng: Rng, maxPerClub: number): vo
     for (let i = 0; i < pool.length && signed < maxPerClub; i++) {
       if (taken[i]) continue;
       const p = pool[i];
+      if (isClient(state, p)) continue;
       const g = groupOf(p.pos);
       if (have[g] >= NEED[g] && p.ovr <= worst[g] + 2) continue;
       if (asks[i] > space * CAP.aiTargetUsage) continue;

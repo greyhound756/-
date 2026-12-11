@@ -25,7 +25,7 @@ export function clientLeaves(state: GameState, p: Player, rivalId?: string): voi
   p.satisfaction = 60;
 }
 
-function callUp(state: GameState, p: Player): boolean {
+export function callUp(state: GameState, p: Player): boolean {
   if (p.level !== 'farm' || !p.clubId) return false;
   const club = state.clubs[p.clubId];
   const worst = club.roster

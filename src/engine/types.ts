@@ -140,6 +140,10 @@ export interface Player {
   interest: number;
   /** 0..100 confidence / mood. Nudges on-ice output and drives story events. */
   morale: number;
+  /** Personal commission rate agreed when recruiting (overrides the agency rate). */
+  agentFee?: number;
+  /** Qualifying offer tendered by the club holding RFA rights. */
+  qualifyingOffer?: number;
 }
 
 export type ClubStrategy = 'contender' | 'bubble' | 'rebuild';
@@ -227,6 +231,8 @@ export interface InboxMessage {
   clubId?: Id;
   /** Story event this message opens. */
   eventId?: Id;
+  /** Negotiation this message opens. */
+  negotiationId?: Id;
 }
 
 export interface NewsItem {
@@ -337,6 +343,60 @@ export interface GameState {
   history: SeasonSummary[];
   archive: RetiredPlayer[];
   story: StoryState;
+  negotiations: Negotiation[];
+  /** "<kind>:<playerId>" -> season when last used (pitches, trade requests...). */
+  cooldowns: Record<string, number>;
+}
+
+// ---------------------------------------------------------------------------
+// Contract negotiation
+
+export type NegotiationKind = 'extension' | 'freeAgent' | 'rfa';
+export type NegotiationStatus = 'open' | 'signed' | 'walked' | 'expired' | 'lost';
+
+export interface Offer {
+  salary: number;
+  years: number;
+  /** Performance bonus paid if the player hits the threshold. */
+  bonus: number;
+  ntc: NoTradeClause;
+}
+
+export interface NegotiationMessage {
+  from: 'gm' | 'agent' | 'client' | 'system';
+  key: string;
+  params: Record<string, string | number>;
+  round: number;
+}
+
+export interface Negotiation {
+  id: Id;
+  playerId: Id;
+  clubId: Id;
+  kind: NegotiationKind;
+  /** First season the new deal covers. */
+  startSeason: number;
+  round: number;
+  maxRounds: number;
+  /** The club's current position (shown as "team ..."). */
+  counter: Offer;
+  /** The agent's last offer (pre-fills the sliders). */
+  last: Offer;
+  /** Hidden: most the club will pay per year at its preferred term. */
+  clubMax: number;
+  clubYears: number;
+  /** Hidden: 0..1 tolerance left before the GM walks away. */
+  patience: number;
+  /** Hidden: what the client wants. */
+  clientAsk: number;
+  clientYears: number;
+  bluffed: boolean;
+  status: NegotiationStatus;
+  messages: NegotiationMessage[];
+  /** Absolute week after which an unanswered offer lapses. */
+  expires: number;
+  createdSeason: number;
+  createdWeek: number;
 }
 
 // ---------------------------------------------------------------------------

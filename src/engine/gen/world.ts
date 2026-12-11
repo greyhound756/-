@@ -15,7 +15,7 @@ import { createPlayer } from './players';
 import { createProspect } from './prospects';
 import { updateClubStrategies } from '../league/roster';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface NewGameOptions {
   seed: number;
@@ -58,6 +58,8 @@ function emptyState(opts: NewGameOptions): GameState {
     history: [],
     archive: [],
     story: emptyStory(),
+    negotiations: [],
+    cooldowns: {},
   };
 }
 

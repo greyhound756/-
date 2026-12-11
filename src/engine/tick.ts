@@ -23,6 +23,7 @@ import { recordResult } from './sim/standings';
 import type { GameState, Id, Player, WeekResult } from './types';
 import { deadlineTrades, gmFirings, moraleWeek, playerOfTheWeek, tradeRumor, updatePoints, updateStreaks } from './story/ambient';
 import { recordClientForm, runStoryWeek } from './story/director';
+import { marketWeek, pruneNegotiations } from './negotiation/market';
 
 function playRegularWeek(state: GameState, rng: Rng): number {
   const week = state.date.week;
@@ -114,6 +115,7 @@ export function advanceWeek(state: GameState): WeekResult {
   }
 
   processAgencyWeek(state);
+  marketWeek(state, rng);
 
   // Story layer: form, morale, league news and situations for the agent.
   const deltas = updatePoints(state);
@@ -127,6 +129,7 @@ export function advanceWeek(state: GameState): WeekResult {
   const prevPhase = state.date.phase;
   if (week >= CALENDAR.weeksPerSeason) {
     rolloverSeason(state, rng);
+    pruneNegotiations(state);
     state.date.week = 1;
     seasonRolled = true;
   } else {

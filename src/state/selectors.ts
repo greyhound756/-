@@ -37,11 +37,14 @@ import {
   type StoryCategory,
   type StoryEffect,
   type StoryEvent,
+  type GM,
+  type Negotiation,
+  type NegotiationMessage,
 } from '@/engine';
 import { t, type Params } from '@/i18n';
 import { money, moneyRange } from '@/utils/format';
 
-const MONEY_PARAMS = new Set(['salary', 'amount', 'cash', 'fee', 'deal', 'donation', 'settlement', 'fine', 'settle', 'gift', 'trip']);
+const MONEY_PARAMS = new Set(['salary', 'ask', 'amount', 'cash', 'fee', 'deal', 'donation', 'settlement', 'fine', 'settle', 'gift', 'trip']);
 
 /** Format numeric money params so i18n strings receive "$4.28M". */
 export function formatParams(params: Params): Params {
@@ -223,6 +226,43 @@ export function effectText(e: StoryEffect): { text: string; good: boolean } {
 /** Where tapping an inbox message should go. */
 export function inboxTarget(game: GameState, m: InboxMessage): string {
   if (m.eventId && game.story.events.some((e) => e.id === m.eventId)) return `/event/${m.eventId}`;
+  if (m.negotiationId && game.negotiations.some((n) => n.id === m.negotiationId)) return `/negotiation/${m.negotiationId}`;
   if (m.playerId && game.players[m.playerId]) return `/client/${m.playerId}`;
   return '/inbox';
+}
+
+// ---------------------------------------------------------------------------
+// Negotiations
+// ---------------------------------------------------------------------------
+
+export function negotiationTitle(game: GameState, n: Negotiation): string {
+  const p = game.players[n.playerId];
+  const c = game.clubs[n.clubId];
+  return t(`neg.title.${n.kind}`, { last: p?.lastName ?? '', club: c ? c.city : '' });
+}
+
+export function negMessageText(game: GameState, n: Negotiation, m: NegotiationMessage): string {
+  const p = game.players[n.playerId];
+  return t(m.key, formatParams({ first: p?.firstName ?? '', ...m.params }));
+}
+
+/** Most pronounced GM trait (>= 60) as a chip label, or null. */
+export function gmTraitLabel(gm: GM): string | null {
+  const entries = Object.entries(gm.traits) as [keyof GM['traits'], number][];
+  const [k, v] = entries.sort((a, b) => b[1] - a[1])[0];
+  return v >= 60 ? t(`neg.trait.${k}`) : null;
+}
+
+export const gmShortName = (gm: GM): string => `${gm.firstName.charAt(0)}. ${gm.lastName}`;
+export const gmInitials = (gm: GM): string => `${gm.firstName.charAt(0)}${gm.lastName.charAt(0)}`;
+
+export function negWeeksLeft(game: GameState, n: Negotiation): number {
+  return n.expires - (game.date.season * 52 + game.date.week);
+}
+
+/** Open negotiations of the player's clients, most urgent first. */
+export function openClientNegotiations(game: GameState): Negotiation[] {
+  return game.negotiations
+    .filter((n) => n.status === 'open' && game.players[n.playerId]?.agencyId === game.playerAgencyId)
+    .sort((a, b) => a.expires - b.expires);
 }

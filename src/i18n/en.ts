@@ -1,3 +1,4 @@
+import { enMarket } from './en.market';
 import { enStory } from './en.story';
 
 // English strings. Keys are flat and dot-separated; params use {name} placeholders.
@@ -192,7 +193,6 @@ export const en = {
   'scouting.pitch': 'Pitch',
   'scouting.tip': 'Scout tip:',
   'scouting.empty': 'No prospects match your search.',
-  'scouting.pitchSoon': 'Pitching to prospects arrives in the next update.',
   'scouting.tip.ambition': '{name} wants a team that will play him right away. Promise a role, not money.',
   'scouting.tip.greed': '{name} follows the money. A strong commission discount will get his attention.',
   'scouting.tip.loyalty': '{name} values trust. A personal visit before the pitch goes a long way.',
@@ -348,6 +348,7 @@ export const en = {
   'ledger.story': 'Situations',
 
   ...enStory,
+  ...enMarket,
 } as const;
 
 export type StringKey = keyof typeof en;

@@ -23,3 +23,5 @@ export * from './SimOverlay';
 export * from './StatTile';
 export * from './TextField';
 export * from './ActionSheet';
+export * from './Slider';
+export * from './Checkbox';

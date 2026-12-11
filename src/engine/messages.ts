@@ -10,7 +10,7 @@ export function addInbox(
   titleKey: string,
   bodyKey: string,
   params: Record<string, string | number> = {},
-  refs: { playerId?: Id; clubId?: Id; eventId?: Id } = {},
+  refs: { playerId?: Id; clubId?: Id; eventId?: Id; negotiationId?: Id } = {},
 ): void {
   state.inbox.unshift({
     id: newId(state, 'm'),

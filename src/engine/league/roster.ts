@@ -45,7 +45,7 @@ function healthyCount(state: GameState, club: Club, g: Group): number {
   return n;
 }
 
-function moveToRoster(state: GameState, club: Club, p: Player): void {
+export function moveToRoster(state: GameState, club: Club, p: Player): void {
   removeFrom(club.farm, p.id);
   if (!club.roster.includes(p.id)) club.roster.push(p.id);
   p.level = 'main';
@@ -78,6 +78,8 @@ function bestFreeAgent(state: GameState, g: Group, maxSalary: number): Player | 
   for (const id of state.league.freeAgents) {
     const p = state.players[id];
     if (groupOf(p.pos) !== g || p.injury) continue;
+    // The agent negotiates for clients; clubs do not sign them unilaterally.
+    if (p.agencyId === state.playerAgencyId) continue;
     if (marketValue(p, cap, min) > maxSalary) continue;
     if (!best || p.ovr > best.ovr) best = p;
   }

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   AppText,
@@ -20,10 +20,22 @@ import {
 } from '@/ui/components';
 import { makeStyles, useTheme } from '@/ui/theme';
 import { t } from '@/i18n';
-import { estimatePotential, seasonLabel, skillKeys, type Player } from '@/engine';
-import { useWorld } from '@/state/gameStore';
+import {
+  callUpBlocker,
+  estimatePotential,
+  openNegotiationsFor,
+  requestCallUp,
+  requestTrade,
+  seasonLabel,
+  skillKeys,
+  startExtension,
+  tradeRequestBlocker,
+  type Player,
+} from '@/engine';
+import { useGame, useWorld } from '@/state/gameStore';
 import { contractDisplay, fullName, initials, seasonTotals, storyDeadline, storyOutcome, storyTitle, teamLabel } from '@/state/selectors';
-import { signed, svPct } from '@/utils/format';
+import { pct, signed, svPct } from '@/utils/format';
+import { confirmDialog, notify } from '@/utils/dialog';
 
 type Tab = 'overview' | 'skills' | 'stats' | 'history';
 
@@ -33,6 +45,7 @@ export default function ClientProfile() {
   const theme = useTheme();
   const s = useStyles();
   const [tab, setTab] = useState<Tab>('overview');
+  const act = useGame((st) => st.act);
   const p = game.players[id ?? ''];
 
   if (!p) {
@@ -45,12 +58,53 @@ export default function ClientProfile() {
   }
 
   const isClient = p.agencyId === game.playerAgencyId;
-  const soon = () => Alert.alert(t('common.comingSoon'));
+  const club = p.clubId ? game.clubs[p.clubId] : undefined;
+  const talks = openNegotiationsFor(game, p.id);
+  const onFarm = p.level === 'farm';
+
+  const onNegotiate = () => {
+    if (p.level === 'fa' || talks.length > 1 || talks.some((n) => n.kind !== 'extension')) {
+      router.push(`/market/${p.id}`);
+      return;
+    }
+    if (talks.length === 1) {
+      router.push(`/negotiation/${talks[0].id}`);
+      return;
+    }
+    const r = act((g) => startExtension(g, p.id));
+    if (r.ok) router.push(`/negotiation/${r.value.id}`);
+    else notify(t(r.error));
+  };
+
+  const onRequest = () => {
+    const name = fullName(p);
+    const clubCity = club ? club.city : '';
+    if (onFarm) {
+      const err = callUpBlocker(game, p);
+      if (err) return notify(t(err));
+      confirmDialog(t('client.callUpConfirm', { club: clubCity, name }), () => {
+        const r = act((g) => requestCallUp(g, p.id));
+        if (!r.ok) return notify(t(r.error));
+        notify(r.value ? t('client.calledUp') : t('client.callUpRefused'));
+      });
+      return;
+    }
+    const err = tradeRequestBlocker(game, p);
+    if (err) return notify(t(err));
+    confirmDialog(t('client.tradeConfirm', { club: clubCity, name }), () => {
+      const r = act((g) => requestTrade(g, p.id));
+      if (!r.ok) return notify(t(r.error));
+      notify(r.value ? t('client.tradeDone', { club: game.clubs[r.value].city }) : t('client.tradeRefused'));
+    });
+  };
+
   const footer = isClient ? (
     <>
-      <Button flex={1.2} variant="secondary" label={t('client.tradeRequest')} onPress={soon} style={{ paddingHorizontal: theme.spacing.sm }} />
-      <Button flex={1.8} label={t('client.negotiate')} onPress={soon} />
+      <Button flex={1.2} variant="secondary" label={onFarm ? t('client.callUp') : t('client.tradeRequest')} onPress={onRequest} style={{ paddingHorizontal: theme.spacing.sm }} />
+      <Button flex={1.8} label={p.level === 'fa' ? t('client.market') : t('client.negotiate')} onPress={onNegotiate} />
     </>
+  ) : p.level !== 'retired' ? (
+    <Button flex={1} label={t('client.pitch')} onPress={() => router.push(`/pitch/${p.id}`)} />
   ) : undefined;
 
   return (
@@ -134,6 +188,7 @@ function Overview({ p, isClient }: { p: Player; isClient: boolean }) {
         <KeyValueRow label={t('client.salary')} value={c.salary ?? '—'} />
         <KeyValueRow label={t('client.remaining')} value={c.remaining} />
         <KeyValueRow label={t('client.marketValue')} value={c.marketValue} tone="positive" />
+        {isClient && p.agentFee != null ? <KeyValueRow label={t('client.agentFee')} value={pct(p.agentFee)} /> : null}
         {est ? <KeyValueRow label={t('client.potential')} value={`${est.low}–${est.high} · ${est.grade}`} /> : null}
         {p.injury ? <KeyValueRow label={t(p.injury.name)} value={t('client.injuryWeeks', { weeks: p.injury.weeksLeft })} tone="negative" /> : null}
       </Card>

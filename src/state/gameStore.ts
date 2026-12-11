@@ -41,6 +41,8 @@ interface GameStore {
   stopSim: () => void;
   markRead: (id: string) => void;
   resolveEvent: (eventId: string, choice: number) => StoryResolution | null;
+  /** Run an engine action on the game; returns its value or an i18n error key. */
+  act: <T>(fn: (game: GameState) => T) => { ok: true; value: T } | { ok: false; error: string };
   save: () => Promise<void>;
   close: () => void;
 }
@@ -163,6 +165,21 @@ export const useGame = create<GameStore>((set, get) => ({
       return r;
     } catch {
       return null;
+    }
+  },
+
+  act(fn) {
+    const { game } = get();
+    if (!game) return { ok: false, error: 'common.error' };
+    try {
+      const value = fn(game);
+      set({ rev: get().rev + 1 });
+      scheduleSave(get);
+      return { ok: true, value };
+    } catch (e) {
+      set({ rev: get().rev + 1 });
+      const msg = e instanceof Error ? e.message : '';
+      return { ok: false, error: /^[a-z]+\.[\w.]+$/i.test(msg) ? msg : 'common.error' };
     }
   },
 
