@@ -370,6 +370,11 @@ export function aiFreeAgency(state: GameState, rng: Rng, maxPerClub: number): vo
       if (club.roster.length >= LEAGUE.roster.max) break;
     }
   }
+  // Nobody goes into the summer without a goalie under contract.
+  for (const clubId of state.clubOrder) {
+    const club = state.clubs[clubId];
+    if (!club.roster.some((id) => groupOf(state.players[id].pos) === 'G')) ensureRoster(state, rng, club, season);
+  }
 }
 
 // ---------------------------------------------------------------------------

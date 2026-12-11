@@ -5,6 +5,7 @@
 // Each round the agent sends an offer: the club accepts, counters or walks away; if the club
 // accepts, the client still has the final word.
 
+import { lawyerBonus } from '../agency/staff';
 import { effectiveReputation } from '../agency/career';
 import { CONTRACT } from '../config/economy';
 import { CALENDAR } from '../config/league';
@@ -84,6 +85,8 @@ export function openNegotiation(state: GameState, rng: Rng, p: Player, clubId: I
   let maxFactor = 0.94 + (50 - gm.traits.frugality) / 500 + rel / 1000 + (interest - 0.7) * 0.15;
   if (club.strategy === 'contender') maxFactor += 0.03;
   if (kind === 'rfa') maxFactor -= 0.04;
+  // The agent's lawyer finds a little more room.
+  if (p.agencyId === state.playerAgencyId) maxFactor += lawyerBonus(state.agencies[state.playerAgencyId]);
   const room = roomFor(state, { clubId, startSeason, playerId: p.id });
   const clubMax = Math.max(min, roundTo(Math.min(mv * maxFactor, Math.max(min, room)), 25_000));
   const clubYears = preferredYears(p, rng);

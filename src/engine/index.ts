@@ -24,6 +24,23 @@ export {
   roleTerms,
 } from './agency/career';
 export { AGENCY_KINDS, CAREER, OWN_KINDS } from './config/agencies';
+export { OFFICE, STAFF } from './config/staff';
+export {
+  assistantBonus,
+  fireStaff,
+  hireBlocker,
+  hireStaff,
+  lawyerBonus,
+  officeBlocker,
+  officeUpgradeCost,
+  officeUpgradeReputation,
+  severanceOf,
+  staffLevelOf,
+  staffSlots,
+  StaffError,
+  upgradeOffice,
+  upkeepFactor,
+} from './agency/staff';
 export { advanceWeek, advanceWeeks } from './tick';
 export * from './contracts/contracts';
 export { clubPayroll as clubPayrollOf } from './contracts/contracts';
@@ -31,7 +48,7 @@ export * from './sim/calendar';
 export { sortedStandings, pointsPct } from './sim/standings';
 export { clubStrength } from './league/roster';
 export { fullName, initials, skillKeys } from './players/ratings';
-export { clientLimit, seasonFinances, weeklyCommission } from './agency/finance';
+export { clientLimit, officeUpkeep, seasonFinances, weeklyCommission, weeklyStaffCost } from './agency/finance';
 export { migrateSave, validateSave } from './save';
 export { CALENDAR, LEAGUE } from './config/league';
 export { AGENCY, CONTRACT, DIFFICULTY } from './config/economy';

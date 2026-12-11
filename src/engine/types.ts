@@ -205,7 +205,7 @@ export interface GM {
   relations: Record<Id, number>;
 }
 
-export type StaffRole = 'scout' | 'lawyer' | 'pr' | 'finance';
+export type StaffRole = 'scout' | 'lawyer' | 'pr' | 'finance' | 'assistant';
 
 export interface StaffMember {
   id: Id;
@@ -214,6 +214,18 @@ export interface StaffMember {
   /** 1..5 */
   level: number;
   weeklySalary: number;
+  /** Season the member joined. */
+  hiredSeason?: number;
+}
+
+/** Someone on the staff market. */
+export interface StaffCandidate extends StaffMember {
+  /** One-off signing fee. */
+  fee: number;
+  /** Absolute week the candidate takes another job. */
+  expires: number;
+  /** Agency reputation the candidate expects. */
+  minReputation: number;
 }
 
 export interface LedgerEntry {
@@ -435,6 +447,8 @@ export interface GameState {
   negotiations: Negotiation[];
   /** "<kind>:<playerId>" -> season when last used (pitches, trade requests...). */
   cooldowns: Record<string, number>;
+  /** People looking for a job at an agency. */
+  staffMarket?: StaffCandidate[];
   /** Where the agent works: own agency or a desk at someone else's. */
   career?: Career;
   /** End-of-season snapshots of the player's agency. */

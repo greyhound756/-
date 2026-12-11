@@ -1,11 +1,11 @@
 import React from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { Briefcase, FolderOpen, History, Inbox, Newspaper, Settings as SettingsIcon, Users, Wallet } from 'lucide-react-native';
+import { Briefcase, Building2, FolderOpen, History, Inbox, Newspaper, Settings as SettingsIcon, Users, Wallet } from 'lucide-react-native';
 import { AppText, Card, Divider, KeyValueRow, ProgressBar, Screen, SectionHeader, SettingRow } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 import { t } from '@/i18n';
-import { agencyStandings, CAREER, careerOf, clientLimit, kindOf, seasonFinances, seasonLabel } from '@/engine';
+import { agencyStandings, CALENDAR_WEEKS, CAREER, careerOf, clientLimit, kindOf, seasonFinances, seasonLabel, staffSlots } from '@/engine';
 import { useWorld } from '@/state/gameStore';
 import { money, pct } from '@/utils/format';
 
@@ -88,13 +88,36 @@ export default function Agency() {
         <KeyValueRow label={t('career.offersShort')} value={String(career.offers.length)} tone={career.offers.length ? 'positive' : undefined} />
       </Card>
 
-      {employee ? null : <SectionHeader title={t('agency.staff')} />}
       {employee ? null : (
-        <Card padding="xl">
-          <AppText variant="label" color="textSecondary">
-            {t('agency.noStaff')}
-          </AppText>
-        </Card>
+        <>
+          <SectionHeader title={`${t('agency.staff')} · ${agency.staff.length}/${staffSlots(agency)}`} action={t('staff.manage')} onAction={() => router.push('/staff')} />
+          <Card padding="xl" style={{ paddingVertical: agency.staff.length ? theme.spacing.xs : undefined }}>
+            {agency.staff.length === 0 ? (
+              <AppText variant="label" color="textSecondary">
+                {t('agency.noStaff')}
+              </AppText>
+            ) : (
+              agency.staff.map((m, i) => (
+                <View key={m.id}>
+                  {i > 0 ? <Divider /> : null}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: theme.spacing.md, gap: theme.spacing.md }}>
+                    <View style={{ flex: 1 }}>
+                      <AppText variant="bodyStrong" numberOfLines={1}>
+                        {m.name}
+                      </AppText>
+                      <AppText variant="label" color="textSecondary">
+                        {t(`staff.role.${m.role}`)} · {t('staff.level', { level: m.level })}
+                      </AppText>
+                    </View>
+                    <AppText variant="label" color="textSecondary" tabular>
+                      {money(m.weeklySalary * CALENDAR_WEEKS)}
+                    </AppText>
+                  </View>
+                </View>
+              ))
+            )}
+          </Card>
+        </>
       )}
 
       <SectionHeader title={`${t('agency.rankings')} · #${myRank}`} action={t('common.all', { count: rankings.length })} onAction={() => router.push('/rivals')} />
@@ -120,6 +143,12 @@ export default function Agency() {
       <Card padding="lg" style={{ marginTop: theme.spacing.xl, paddingVertical: theme.spacing.xs }}>
         <SettingRow icon={Briefcase} title={t('career.title')} onPress={() => router.push('/career')} />
         <Divider />
+        {employee ? null : (
+          <>
+            <SettingRow icon={Building2} title={t('staff.title')} onPress={() => router.push('/staff')} />
+            <Divider />
+          </>
+        )}
         <SettingRow icon={Wallet} title={t('finances.title')} onPress={() => router.push('/finances')} />
         <Divider />
         <SettingRow icon={Users} title={t('rivals.title')} onPress={() => router.push('/rivals')} />

@@ -1,4 +1,6 @@
 import { AGENCY } from '../config/economy';
+import { assistantBonus, staffLevelOf, upkeepFactor } from './staff';
+import { STAFF } from '../config/staff';
 import { CALENDAR } from '../config/league';
 import { salaryInSeason } from '../contracts/contracts';
 import { clamp } from '../rng';
@@ -12,7 +14,8 @@ export function clientLimit(agency: Agency): number {
 export function officeUpkeep(agency: Agency): number {
   // A desk's office is paid by the employer.
   if (agency.parentId) return 0;
-  return AGENCY.officeUpkeepWeekly[clamp(agency.officeLevel, 1, AGENCY.officeUpkeepWeekly.length) - 1];
+  const base = AGENCY.officeUpkeepWeekly[clamp(agency.officeLevel, 1, AGENCY.officeUpkeepWeekly.length) - 1];
+  return Math.round(base * upkeepFactor(agency));
 }
 
 export function weeklyStaffCost(agency: Agency): number {
@@ -54,11 +57,16 @@ export function processAgencyWeek(state: GameState): void {
   if (upkeep) agency.ledger.push({ season, week, kind: 'office', amount: -upkeep, label: 'ledger.office' });
   if (staff) agency.ledger.push({ season, week, kind: 'staff', amount: -staff, label: 'ledger.staff' });
 
-  // Client satisfaction drifts toward a baseline.
+  // A PR person keeps the agency's name in the papers.
+  const pr = staffLevelOf(agency, 'pr');
+  if (pr) agency.reputation = clamp(agency.reputation + pr * STAFF.effects.prReputationPerWeek, 0, 100);
+
+  // Client satisfaction drifts toward a baseline; assistants raise it.
+  const baseline = AGENCY.satisfactionBaseline + assistantBonus(agency);
   for (const id of agency.clients) {
     const p = state.players[id];
     if (!p) continue;
-    const d = AGENCY.satisfactionBaseline - p.satisfaction;
+    const d = baseline - p.satisfaction;
     p.satisfaction = clamp(p.satisfaction + Math.sign(d) * Math.min(Math.abs(d), AGENCY.satisfactionDriftPerWeek), 0, 100);
   }
 }

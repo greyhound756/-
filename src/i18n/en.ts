@@ -1,5 +1,6 @@
 import { enManager } from './en.manager';
 import { enCareer } from './en.career';
+import { enStaff } from './en.staff';
 import { enMarket } from './en.market';
 import { enStory } from './en.story';
 
@@ -246,7 +247,7 @@ export const en = {
   'agency.staffCost': 'Staff salaries',
   'agency.net': 'Net',
   'agency.staff': 'Staff',
-  'agency.noStaff': 'No staff yet. Hiring arrives in a later update.',
+  'agency.noStaff': 'No staff yet. Hire a scout, lawyer, PR person, finance manager or assistant.',
   'agency.rankings': 'Agency rankings',
   'agency.clientsShort': '{count} clients',
   'agency.clientsShort_one': '{count} client',
@@ -356,6 +357,7 @@ export const en = {
   ...enMarket,
   ...enManager,
   ...enCareer,
+  ...enStaff,
 } as const;
 
 export type StringKey = keyof typeof en;

@@ -1,4 +1,5 @@
 import { CONTRACT } from '../config/economy';
+import { shieldReputation } from '../agency/staff';
 import { capFor, capSpace, contractEndSeason, marketValue as marketValueOf, minSalaryFor, salaryInSeason } from '../contracts/contracts';
 import { addInbox, addNews } from '../messages';
 import { groupOf, moveToFarm } from '../league/roster';
@@ -89,7 +90,7 @@ export function applyEffects(state: GameState, rng: Rng, ev: StoryEvent, effects
         agency.ledger.push({ season: state.date.season, week: state.date.week, kind: e.value >= 0 ? 'bonus' : 'expense', amount: e.value, label: 'ledger.story' });
         break;
       case 'rep':
-        agency.reputation = clamp(agency.reputation + e.value, 0, 100);
+        agency.reputation = clamp(agency.reputation + shieldReputation(agency, e.value), 0, 100);
         break;
       case 'sat':
         if (p && isClient) p.satisfaction = clamp(p.satisfaction + e.value, 0, 100);
